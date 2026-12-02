@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Painel Squad 4</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--mut:#6b7385;--red:#d62839;--green:#1f9d63;--amber:#e0a100;--line:#e3e6ec;--blue:#2457c5}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}
+header .upd{color:var(--mut);font-size:12px;margin-left:auto}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit}
+nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:20px;max-width:1280px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card .n{font-size:30px;font-weight:700}
+.card .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.card.red .n{color:var(--red)}.card.green .n{color:var(--green)}.card.amber .n{color:var(--amber)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#fafbfc;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;cursor:default;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600}
+.tag.red{background:#fde7ea;color:var(--red)}.tag.green{background:#e0f5ea;color:var(--green)}.tag.amber{background:#fff4d1;color:#8a6500}.tag.gray{background:#eceef2;color:var(--mut)}.tag.blue{background:#e4ecfb;color:var(--blue)}
+tr.alert td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.bar{display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap;align-items:center}
+.bar select,.bar input{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;background:#fff}
+.bar label{color:var(--mut);font-size:12px}
+h2{font-size:15px;margin:22px 0 8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}th,td{padding:6px}}
+.mut{color:var(--mut)}.small{font-size:12px}
+#err{background:#fde7ea;color:var(--red);padding:12px 20px;display:none}
+.empty{padding:22px;text-align:center;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:10px}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Painel Squad 4</h1>
+  <nav id="nav"></nav>
+  <div class="upd" id="upd">carregando...</div>
+</header>
+<div id="err"></div>
+<main id="main"></main>
+<script>
+const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
+const MIN_DIAS=2;
+const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas']];
+let D=null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',prazo:''};
+const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD=s=>{if(!s)return '';const m=s.match(/(\d+)-(\d+)-(\d+)(?:T(\d+:\d+))?/);return m?`${m[3]}/${m[2]}/${m[1]}`+(m[4]&&m[4]!=='00:00'?' '+m[4]:''):s};
+const nowIso=()=>{const d=new Date(Date.now()-3*3600e3);return d.toISOString().slice(0,16)};
+const diasDe=s=>{if(!s)return null;return Math.floor((Date.parse(nowIso()+':00Z')-Date.parse(s.slice(0,10)+'T00:00:00Z'))/864e5)};
+
+async function load(){
+  try{
+    const r=await fetch(SB+'/rest/v1/rpc/get_panel',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({vt:VT})});
+    if(!r.ok) throw new Error(r.status===400?'Link inválido ou sem permissão.':'Erro '+r.status);
+    const j=await r.json(); D={os:(j.os||{}).v||[],inop:((j.inop||{}).v||[]),trat:(j.trat||{}).v||{},prop:(j.prop||{}).v||[],meta:(j.meta||{}).v||{},at:{os:(j.os||{}).at,inop:(j.inop||{}).at,trat:(j.trat||{}).at,prop:(j.prop||{}).at}};
+    document.getElementById('err').style.display='none';
+    render();
+  }catch(e){const x=document.getElementById('err');x.textContent=e.message;x.style.display='block';document.getElementById('main').innerHTML='';}
+}
+function inopList(){return D.inop.filter(x=>x.dias>=MIN_DIAS).sort((a,b)=>b.dias-a.dias)}
+function osStatus(o){if(!o.sla)return 'sem';return o.sla<nowIso()?'fora':'prazo'}
+function tratOf(x){return D.trat[x.cod]||D.trat[x.est]||null}
+function clientes(){return [...new Set([...D.os.map(o=>o.c),...D.inop.map(i=>i.c)])].sort()}
+
+function render(){
+  const upd=D.meta.gerado?('Dados do Sekron Online: '+fmtD(D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11))):'';
+  document.getElementById('upd').textContent=upd+' (atualiza de hora em hora)';
+  document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+  document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp}[tab]();
+}
+function go(k){tab=k;history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
+function setF(k,v){F[k]=v;render()}
+
+function vGeral(){
+  const inop=inopList();
+  const tot={os:D.os.length,prazo:0,fora:0};
+  D.os.forEach(o=>{const s=osStatus(o);if(s==='prazo')tot.prazo++;else if(s==='fora')tot.fora++});
+  const semOs=inop.filter(i=>!i.os), semOsSemTrat=semOs.filter(i=>!tratOf(i));
+  const cards=`<div class="cards">
+   <div class="card"><div class="n">${tot.os}</div><div class="l">O.S. em aberto</div></div>
+   <div class="card green"><div class="n">${tot.prazo}</div><div class="l">no prazo</div></div>
+   <div class="card red"><div class="n">${tot.fora}</div><div class="l">fora do prazo</div></div>
+   <div class="card amber"><div class="n">${inop.length}</div><div class="l">inoperantes (${MIN_DIAS}+ dias)</div></div>
+   <div class="card red"><div class="n">${semOsSemTrat.length}</div><div class="l">inoperantes sem O.S. e sem tratativa</div></div>
+  </div>`;
+  const rows=clientes().map(c=>{
+    const os=D.os.filter(o=>o.c===c), p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
+    const ii=inop.filter(i=>i.c===c), so=ii.filter(i=>!i.os), st=so.filter(i=>!tratOf(i));
+    return `<tr><td><b>${esc(c)}</b></td><td class="num">${os.length}</td><td class="num">${p}</td><td class="num">${f?`<span class="tag red">${f}</span>`:0}</td><td class="num">${ii.length}</td><td class="num">${so.length}</td><td class="num">${st.length?`<span class="tag red">${st.length}</span>`:0}</td></tr>`}).join('');
+  return cards+`<div class="wrap"><table><thead><tr><th>Cliente</th><th class="num">O.S. abertas</th><th class="num">No prazo</th><th class="num">Fora do prazo</th><th class="num">Inoperantes</th><th class="num">Sem O.S.</th><th class="num">Sem O.S. e sem tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small mut">Prazo = Data SLA da O.S. no Sekron Online (maior data entre os registros da O.S.) comparada com hoje. Inoperante = equipamento com ${MIN_DIAS} dias ou mais sem comunicar, só clientes do Squad 4.</p>`;
+}
+function cliSelect(){return `<label>Cliente</label><select onchange="setF('cli',this.value)"><option value="">Todos</option>${clientes().map(c=>`<option ${F.cli===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`}
+function vInop(){
+  let l=inopList(); if(F.cli) l=l.filter(i=>i.c===F.cli);
+  const rows=l.map(i=>{
+    const t=tratOf(i), alert=!i.os&&!t;
+    const osCell=i.os?`<span class="tag blue">O.S. ${esc(i.os)}</span>`:`<span class="tag gray">sem O.S.</span>`;
+    const tCell=t?`<span class="tag ${t.st==='encerrada'?'green':'amber'}">${esc(t.canal||'tratativa')}</span> ${esc(t.txt||'')} <span class="mut small">${esc(fmtD(t.dt))}</span>`:(i.os?'<span class="mut">acompanhar pela O.S.</span>':'<span class="tag red">sem tratativa</span>');
+    return `<tr class="${alert?'alert':''}"><td><b>${esc(i.c)}</b></td><td>${esc(i.est)}<div class="mut small">${esc(i.mun||'')} ${esc(i.uf||'')} &middot; ${esc(i.mod||'')}</div></td><td class="num"><b>${i.dias}</b></td><td>${osCell}${i.st&&i.st!=='-'?`<div class="mut small">${esc(i.st)}</div>`:''}</td><td>${tCell}</td></tr>`}).join('');
+  return `<div class="bar">${cliSelect()}<span class="mut small">${l.length} equipamentos com ${MIN_DIAS}+ dias. Barra vermelha = sem O.S. e sem tratativa.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhum inoperante.</div>');
+}
+function vOs(){
+  let l=D.os.slice(); if(F.cli) l=l.filter(o=>o.c===F.cli); if(F.prazo) l=l.filter(o=>osStatus(o)===F.prazo);
+  l.sort((a,b)=>(a.sla||'9').localeCompare(b.sla||'9'));
+  const rows=l.slice(0,600).map(o=>{const s=osStatus(o);const d=s==='fora'?diasDe(o.sla):null;
+    return `<tr><td><b>${esc(o.c)}</b></td><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div></td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.ts)}<div class="mut small">${esc(o.sol||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td><td>${s==='fora'?`<span class="tag red">fora, ${d}d</span>`:s==='prazo'?'<span class="tag green">no prazo</span>':'<span class="tag gray">sem SLA</span>'}<div class="mut small">${esc(fmtD(o.sla))}</div></td></tr>`}).join('');
+  return `<div class="bar">${cliSelect()}<label>Prazo</label><select onchange="setF('prazo',this.value)"><option value="">Todos</option><option value="prazo" ${F.prazo==='prazo'?'selected':''}>No prazo</option><option value="fora" ${F.prazo==='fora'?'selected':''}>Fora do prazo</option></select><span class="mut small">${l.length} O.S.${l.length>600?' (mostrando 600)':''}, mais vencidas primeiro.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhuma O.S.</div>');
+}
+function vProp(){
+  const P=D.prop||[]; const col=(st,tit)=>{const l=P.filter(p=>p.status===st);const d=p=>{const n=diasDe(p.enviada);return n==null?'':` &middot; ${n}d desde o envio`};
+    return `<div><h2>${tit} (${l.length})</h2>${l.length?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade / assunto</th><th>Enviada</th></tr></thead><tbody>${l.map(p=>`<tr><td><b>${esc(p.c)}</b></td><td>${esc(p.est||'')}<div class="mut small">${esc(p.ref||'')} ${esc(p.obs||'')}</div></td><td>${esc(fmtD(p.enviada))}<div class="mut small">${d(p).replace(' &middot; ','')}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma proposta nesta lista.</div>'}</div>`};
+  return `<div class="cols">${col('andamento','Propostas em andamento')}${col('aguardando_cliente','Aguardando resposta do cliente')}</div><p class="small mut">Propostas e tratativas vêm do e-mail e do WhatsApp, não do Sekron Online. Atualizadas pelo Teo${D.at.prop?(' em '+fmtD(D.at.prop.slice(0,16))):''}.</p>`;
+}
+load(); setInterval(load,5*60*1000);
+</script>
+</body>
+</html>

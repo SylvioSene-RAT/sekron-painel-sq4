@@ -5,40 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>Painel Squad 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--mut:#6b7385;--red:#d62839;--green:#1f9d63;--amber:#e0a100;--line:#e3e6ec;--blue:#2457c5}
+:root{--red:#EB1E28;--red-dark:#C41118;--navy:#12283D;--navy-2:#1C3A57;--ink:#1A2733;--ocre:#DDD9CF;--paper:#FFFFFF;--line:#E3DFD5;--line-2:#EEEBE3;--mut:#7A8794;--mut2:#A9B2BB;--green:#1F9E5A;--green-bg:#E7F4EC;--amber:#E08A00;--amber-bg:#FBF0DC;--blue:#2668C4;--blue-bg:#E7EEF9;--shadow:0 1px 2px rgba(18,40,61,.05),0 6px 20px rgba(18,40,61,.07);--shadow-lg:0 4px 10px rgba(18,40,61,.08),0 18px 44px rgba(18,40,61,.13)}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
-header h1{font-size:18px;margin:0}
-header .upd{color:var(--mut);font-size:12px;margin-left:auto}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit}
-nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-main{padding:20px;max-width:1280px;margin:0 auto}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
-.card .n{font-size:30px;font-weight:700}
-.card .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+body{margin:0;font:14px/1.45 'Barlow',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;background:radial-gradient(1100px 500px at 88% -100px,rgba(235,30,40,.05),transparent 60%),linear-gradient(180deg,#EAE7DF 0%,var(--ocre) 40%,#D7D3C6 100%);background-attachment:fixed;min-height:100vh}
+header{background:linear-gradient(115deg,#D31520 0%,var(--red) 38%,var(--red-dark) 100%);color:#fff;padding:0 clamp(16px,3vw,36px);min-height:56px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(18,40,61,.18)}
+header h1{font:800 18px 'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin:0}
+header .upd{color:#fff;opacity:.85;font-size:12px;margin-left:auto}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0}
+nav button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.8px;text-transform:uppercase}
+nav button:hover{background:rgba(255,255,255,.22)}
+nav button.on{background:var(--navy);border-color:var(--navy)}
+main{padding:14px clamp(16px,3vw,36px) 48px;max-width:1500px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:6px 0 18px}
+.card{background:var(--paper);border:1px solid var(--line-2);border-radius:12px;padding:16px 16px 14px;box-shadow:var(--shadow)}
+.card .n{font:900 36px/1 'Barlow Condensed',sans-serif;color:var(--navy)}
+.card .l{color:var(--mut);font-size:10.5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-top:8px}
 .card.red .n{color:var(--red)}.card.green .n{color:var(--green)}.card.amber .n{color:var(--amber)}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-th{background:#fafbfc;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;cursor:default;white-space:nowrap}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{overflow-x:auto;background:var(--paper);border-radius:16px;box-shadow:var(--shadow);border:1px solid #E9E5DB;position:relative}
+.wrap::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--red),var(--navy-2))}
+table{width:100%;border-collapse:collapse;margin-top:3px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line-2);vertical-align:top}
+th{background:#FBFAF7;font:700 12px 'Barlow Condensed',sans-serif;color:var(--navy);text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+td.num,th.num{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px}
 tr:last-child td{border-bottom:0}
+tr.cli{cursor:pointer}tr.cli:hover td{background:#FBFAF7}
 .tag{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600}
-.tag.red{background:#fde7ea;color:var(--red)}.tag.green{background:#e0f5ea;color:var(--green)}.tag.amber{background:#fff4d1;color:#8a6500}.tag.gray{background:#eceef2;color:var(--mut)}.tag.blue{background:#e4ecfb;color:var(--blue)}
+.tag.red{background:#FCE9EA;color:var(--red-dark)}.tag.green{background:var(--green-bg);color:#157A44}.tag.amber{background:var(--amber-bg);color:#9A6300}.tag.gray{background:#EEEBE3;color:var(--mut)}.tag.blue{background:var(--blue-bg);color:#1A4E8A}
 tr.alert td:first-child{box-shadow:inset 4px 0 0 var(--red)}
-.bar{display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap;align-items:center}
-.bar select,.bar input{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;background:#fff}
-.bar label{color:var(--mut);font-size:12px}
-h2{font-size:15px;margin:22px 0 8px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:800px){.cols{grid-template-columns:1fr}th,td{padding:6px}}
+.bar{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap;align-items:center}
+.bar select{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;background:#fff}
+.bar label{color:var(--mut);font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase}
+h2{font:700 17px 'Barlow Condensed',sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--navy);margin:22px 0 10px}
+h2:first-child{margin-top:6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:6px 13px;font:600 13px 'Barlow',sans-serif;color:var(--ink);cursor:pointer;box-shadow:var(--shadow)}
+.chip:hover{border-color:var(--red);color:var(--red)}
+.chip .cnt{font:600 11px 'IBM Plex Mono',monospace;color:#fff;background:var(--navy);border-radius:20px;padding:1px 7px}
+.chip.active{background:var(--red);border-color:var(--red);color:#fff}.chip.active .cnt{background:rgba(255,255,255,.25)}
+.btn{font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.6px;text-transform:uppercase;border-radius:8px;padding:7px 14px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--navy)}
+.btn:hover{border-color:var(--red);color:var(--red)}
+.go{color:var(--red);font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
 .mut{color:var(--mut)}.small{font-size:12px}
-#err{background:#fde7ea;color:var(--red);padding:12px 20px;display:none}
-.empty{padding:22px;text-align:center;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:10px}
-.wrap{overflow-x:auto}
+#err{background:#FCE9EA;color:var(--red-dark);padding:12px 20px;display:none}
+.empty{padding:22px;text-align:center;color:var(--mut)}
+@media(max-width:800px){th,td{padding:7px}}
 </style>
 </head>
 <body>
@@ -53,7 +66,7 @@ h2{font-size:15px;margin:22px 0 8px}
 const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
 const MIN_DIAS=2;
 const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas']];
-let D=null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',prazo:''};
+let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',prazo:''};
 const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtD=s=>{if(!s)return '';const m=s.match(/(\d+)-(\d+)-(\d+)(?:T(\d+:\d+))?/);return m?`${m[3]}/${m[2]}/${m[1]}`+(m[4]&&m[4]!=='00:00'?' '+m[4]:''):s};
@@ -80,10 +93,13 @@ function render(){
   document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
   document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp}[tab]();
 }
-function go(k){tab=k;history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
+function go(k){tab=k;det=null;history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
 function setF(k,v){F[k]=v;render()}
+function openCli(c){det=c;render();window.scrollTo(0,0)}
+function closeCli(){det=null;render()}
 
 function vGeral(){
+  if(det) return vCli(det);
   const inop=inopList();
   const tot={os:D.os.length,prazo:0,fora:0};
   D.os.forEach(o=>{const s=osStatus(o);if(s==='prazo')tot.prazo++;else if(s==='fora')tot.fora++});
@@ -98,9 +114,25 @@ function vGeral(){
   const rows=clientes().map(c=>{
     const os=D.os.filter(o=>o.c===c), p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
     const ii=inop.filter(i=>i.c===c), so=ii.filter(i=>!i.os), st=so.filter(i=>!tratOf(i));
-    return `<tr><td><b>${esc(c)}</b></td><td class="num">${os.length}</td><td class="num">${p}</td><td class="num">${f?`<span class="tag red">${f}</span>`:0}</td><td class="num">${ii.length}</td><td class="num">${so.length}</td><td class="num">${st.length?`<span class="tag red">${st.length}</span>`:0}</td></tr>`}).join('');
+    return `<tr class="cli" onclick="openCli(this.dataset.c)" data-c="${esc(c)}"><td><b>${esc(c)}</b> <span class="go">ver detalhes &rsaquo;</span></td><td class="num">${os.length}</td><td class="num">${p}</td><td class="num">${f?`<span class="tag red">${f}</span>`:0}</td><td class="num">${ii.length}</td><td class="num">${so.length}</td><td class="num">${st.length?`<span class="tag red">${st.length}</span>`:0}</td></tr>`}).join('');
   return cards+`<div class="wrap"><table><thead><tr><th>Cliente</th><th class="num">O.S. abertas</th><th class="num">No prazo</th><th class="num">Fora do prazo</th><th class="num">Inoperantes</th><th class="num">Sem O.S.</th><th class="num">Sem O.S. e sem tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="small mut">Prazo = Data SLA da O.S. no Sekron Online (maior data entre os registros da O.S.) comparada com hoje. Inoperante = equipamento com ${MIN_DIAS} dias ou mais sem comunicar, só clientes do Squad 4.</p>`;
+  <p class="small mut">Clique em um cliente para ver as O.S. e as tratativas. Prazo = Data SLA da O.S. no Sekron Online (maior data entre os registros da O.S.) comparada com hoje. Inoperante = equipamento com ${MIN_DIAS} dias ou mais sem comunicar, só clientes do Squad 4.</p>`;
+}
+
+function osRow(o){const s=osStatus(o);const d=s==='fora'?diasDe(o.sla):null;
+  return `<tr><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div></td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.ts)}<div class="mut small">${esc(o.sol||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td><td>${s==='fora'?`<span class="tag red">fora, ${d}d</span>`:s==='prazo'?'<span class="tag green">no prazo</span>':'<span class="tag gray">sem SLA</span>'}<div class="mut small">${esc(fmtD(o.sla))}</div></td></tr>`}
+function vCli(c){
+  const os=D.os.filter(o=>o.c===c).sort((a,b)=>(a.sla||'9').localeCompare(b.sla||'9'));
+  const ii=inopList().filter(i=>i.c===c);
+  const p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
+  const osT=os.length?`<div class="wrap"><table><thead><tr><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${os.map(osRow).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma O.S. em aberto.</div></div>';
+  const osByCod={};
+  const iiT=ii.length?`<div class="wrap"><table><thead><tr><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${ii.map(i=>{const t=tratOf(i),alert=!i.os&&!t;
+    return `<tr class="${alert?'alert':''}"><td>${esc(i.est)}<div class="mut small">${esc(i.mun||'')} ${esc(i.uf||'')}</div></td><td class="num"><b>${i.dias}</b></td><td>${i.os?`<span class="tag blue">O.S. ${esc(i.os)}</span>`:'<span class="tag gray">sem O.S.</span>'}</td><td>${t?`<span class="tag ${t.st==='encerrada'?'green':'amber'}">${esc(t.canal||'tratativa')}</span> ${esc(t.txt||'')} <span class="mut small">${esc(fmtD(t.dt))}</span>`:(i.os?'<span class="mut">acompanhar pela O.S.</span>':'<span class="tag red">sem tratativa</span>')}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhum inoperante com 2+ dias.</div></div>';
+  return `<div class="bar"><button class="btn" onclick="closeCli()">&lsaquo; Voltar à visão geral</button></div>
+  <div class="cards"><div class="card"><div class="n">${os.length}</div><div class="l">O.S. em aberto</div></div><div class="card green"><div class="n">${p}</div><div class="l">no prazo</div></div><div class="card red"><div class="n">${f}</div><div class="l">fora do prazo</div></div><div class="card amber"><div class="n">${ii.length}</div><div class="l">inoperantes (${MIN_DIAS}+ dias)</div></div></div>
+  <h2>${esc(c)}: O.S. em aberto (${os.length})</h2>${osT}
+  <h2>${esc(c)}: inoperantes e tratativas (${ii.length})</h2>${iiT}`;
 }
 function cliSelect(){return `<label>Cliente</label><select onchange="setF('cli',this.value)"><option value="">Todos</option>${clientes().map(c=>`<option ${F.cli===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`}
 function vInop(){
@@ -120,9 +152,13 @@ function vOs(){
   return `<div class="bar">${cliSelect()}<label>Prazo</label><select onchange="setF('prazo',this.value)"><option value="">Todos</option><option value="prazo" ${F.prazo==='prazo'?'selected':''}>No prazo</option><option value="fora" ${F.prazo==='fora'?'selected':''}>Fora do prazo</option></select><span class="mut small">${l.length} O.S.${l.length>600?' (mostrando 600)':''}, mais vencidas primeiro.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhuma O.S.</div>');
 }
 function vProp(){
-  const P=D.prop||[]; const col=(st,tit)=>{const l=P.filter(p=>p.status===st);const d=p=>{const n=diasDe(p.enviada);return n==null?'':` &middot; ${n}d desde o envio`};
-    return `<div><h2>${tit} (${l.length})</h2>${l.length?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade / assunto</th><th>Enviada</th></tr></thead><tbody>${l.map(p=>`<tr><td><b>${esc(p.c)}</b></td><td>${esc(p.est||'')}<div class="mut small">${esc(p.ref||'')} ${esc(p.obs||'')}</div></td><td>${esc(fmtD(p.enviada))}<div class="mut small">${d(p).replace(' &middot; ','')}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma proposta nesta lista.</div>'}</div>`};
-  return `<div class="cols">${col('andamento','Propostas em andamento')}${col('aguardando_cliente','Aguardando resposta do cliente')}</div><p class="small mut">Propostas e tratativas vêm do e-mail e do WhatsApp, não do Sekron Online. Atualizadas pelo Teo${D.at.prop?(' em '+fmtD(D.at.prop.slice(0,16))):''}.</p>`;
+  const P=(D.prop||[]).map(p=>({...p,n:diasDe(p.enviada)})).sort((a,b)=>(b.n||0)-(a.n||0));
+  const f=F.prop||'';const cnt=st=>P.filter(p=>p.status===st).length;
+  const l=f?P.filter(p=>p.status===f):P;
+  const chip=(k,t,n)=>`<span class="chip ${f===k?'active':''}" onclick="setF('prop','${k}')">${t} <span class="cnt">${n}</span></span>`;
+  const dtag=p=>{const n=p.n; if(n==null)return ''; const cls=n>=3?'red':(n>=1?'amber':'gray'); const w=p.status==='aguardando_cliente'?'sem resposta do cliente':'em andamento'; return `<span class="tag ${cls}">${n===0?'hoje':n+(n===1?' dia':' dias')}</span> <span class="mut small">${w}</span>`};
+  const rows=l.map(p=>`<tr class="${p.status==='aguardando_cliente'&&p.n>=3?'alert':''}"><td><b>${esc(p.c)}</b></td><td>${esc(p.est||'')}<div class="mut small">${esc(p.ref||'')}</div></td><td>${p.status==='aguardando_cliente'?'<span class="tag blue">Aguardando resposta do cliente</span>':'<span class="tag amber">Proposta em andamento</span>'}</td><td>${esc(fmtD(p.enviada))}<div style="margin-top:3px">${dtag(p)}</div></td></tr>`).join('');
+  return `<div class="chips">${chip('','Todas',P.length)}${chip('andamento','Proposta em andamento',cnt('andamento'))}${chip('aguardando_cliente','Aguardando resposta do cliente',cnt('aguardando_cliente'))}</div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade / assunto</th><th>Situação</th><th>Última mensagem / dias</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma proposta nesta lista.</div></div>')+`<p class="small mut">Propostas e tratativas vêm do e-mail e do WhatsApp, não do Sekron Online. Dias = tempo desde a última mensagem da conversa. Atualizadas pelo Teo${D.at.prop?(' em '+fmtD(D.at.prop.slice(0,16))):''}.</p>`;
 }
 load(); setInterval(load,5*60*1000);
 </script>

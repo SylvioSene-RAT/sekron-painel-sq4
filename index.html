@@ -66,7 +66,7 @@ h2:first-child{margin-top:6px}
 const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
 const MIN_DIAS=2;
 const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas']];
-let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',prazo:''};
+let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
 const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtD=s=>{if(!s)return '';const m=s.match(/(\d+)-(\d+)-(\d+)(?:T(\d+:\d+))?/);return m?`${m[3]}/${m[2]}/${m[1]}`+(m[4]&&m[4]!=='00:00'?' '+m[4]:''):s};
@@ -137,12 +137,15 @@ function vCli(c){
 function cliSelect(){return `<label>Cliente</label><select onchange="setF('cli',this.value)"><option value="">Todos</option>${clientes().map(c=>`<option ${F.cli===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`}
 function vInop(){
   let l=inopList(); if(F.cli) l=l.filter(i=>i.c===F.cli);
+  const nAll=l.length, nSem=l.filter(i=>!i.os&&!tratOf(i)).length;
+  if(F.inop==='sem') l=l.filter(i=>!i.os&&!tratOf(i));
+  const ichip=(k,t,n)=>`<span class="chip ${F.inop===k?'active':''}" onclick="setF('inop','${k}')">${t} <span class="cnt">${n}</span></span>`;
   const rows=l.map(i=>{
     const t=tratOf(i), alert=!i.os&&!t;
     const osCell=i.os?`<span class="tag blue">O.S. ${esc(i.os)}</span>`:`<span class="tag gray">sem O.S.</span>`;
     const tCell=t?`<span class="tag ${t.st==='encerrada'?'green':'amber'}">${esc(t.canal||'tratativa')}</span> ${esc(t.txt||'')} <span class="mut small">${esc(fmtD(t.dt))}</span>`:(i.os?'<span class="mut">acompanhar pela O.S.</span>':'<span class="tag red">sem tratativa</span>');
     return `<tr class="${alert?'alert':''}"><td><b>${esc(i.c)}</b></td><td>${esc(i.est)}<div class="mut small">${esc(i.mun||'')} ${esc(i.uf||'')} &middot; ${esc(i.mod||'')}</div></td><td class="num"><b>${i.dias}</b></td><td>${osCell}${i.st&&i.st!=='-'?`<div class="mut small">${esc(i.st)}</div>`:''}</td><td>${tCell}</td></tr>`}).join('');
-  return `<div class="bar">${cliSelect()}<span class="mut small">${l.length} equipamentos com ${MIN_DIAS}+ dias. Barra vermelha = sem O.S. e sem tratativa.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhum inoperante.</div>');
+  return `<div class="chips">${ichip('','Todos',nAll)}${ichip('sem','Sem tratativa (sem O.S. e sem e-mail)',nSem)}</div><div class="bar">${cliSelect()}<span class="mut small">${l.length} equipamentos com ${MIN_DIAS}+ dias. Barra vermelha = sem O.S. e sem tratativa.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhum inoperante nesta lista.</div>');
 }
 function vOs(){
   let l=D.os.slice(); if(F.cli) l=l.filter(o=>o.c===F.cli); if(F.prazo) l=l.filter(o=>osStatus(o)===F.prazo);

@@ -66,7 +66,7 @@ h2:first-child{margin-top:6px}
 const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
 const MIN_DIAS=2;
 const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas']];
-let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
+let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',pcli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
 const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtD=s=>{if(!s)return '';const m=s.match(/(\d+)-(\d+)-(\d+)(?:T(\d+:\d+))?/);return m?`${m[3]}/${m[2]}/${m[1]}`+(m[4]&&m[4]!=='00:00'?' '+m[4]:''):s};
@@ -155,13 +155,15 @@ function vOs(){
   return `<div class="bar">${cliSelect()}<label>Prazo</label><select onchange="setF('prazo',this.value)"><option value="">Todos</option><option value="prazo" ${F.prazo==='prazo'?'selected':''}>No prazo</option><option value="fora" ${F.prazo==='fora'?'selected':''}>Fora do prazo</option></select><span class="mut small">${l.length} O.S.${l.length>600?' (mostrando 600)':''}, mais vencidas primeiro.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhuma O.S.</div>');
 }
 function vProp(){
-  const P=(D.prop||[]).map(p=>({...p,n:diasDe(p.enviada)})).sort((a,b)=>(b.n||0)-(a.n||0));
+  const P0=(D.prop||[]).map(p=>({...p,n:diasDe(p.enviada)})).sort((a,b)=>(b.n||0)-(a.n||0));
+  const pcs=[...new Set(P0.map(p=>p.c))].sort(); const P=F.pcli?P0.filter(p=>p.c===F.pcli):P0;
+  const psel=`<div class="bar"><label>Cliente</label><select onchange="setF('pcli',this.value)"><option value="">Todos</option>${pcs.map(c=>`<option ${F.pcli===c?'selected':''}>${esc(c)}</option>`).join('')}</select><span class="mut small">${P.length} proposta${P.length===1?'':'s'}</span></div>`;
   const f=F.prop||'';const cnt=st=>P.filter(p=>p.status===st).length;
   const l=f?P.filter(p=>p.status===f):P;
   const chip=(k,t,n)=>`<span class="chip ${f===k?'active':''}" onclick="setF('prop','${k}')">${t} <span class="cnt">${n}</span></span>`;
   const dtag=p=>{const n=p.n; if(n==null)return ''; const cls=n>=3?'red':(n>=1?'amber':'gray'); const w=p.status==='aguardando_cliente'?'sem resposta do cliente':'em andamento'; return `<span class="tag ${cls}">${n===0?'hoje':n+(n===1?' dia':' dias')}</span> <span class="mut small">${w}</span>`};
   const rows=l.map(p=>`<tr class="${p.status==='aguardando_cliente'&&p.n>=3?'alert':''}"><td><b>${esc(p.c)}</b></td><td>${esc(p.est||'')}<div class="mut small">${esc(p.ref||'')}</div></td><td>${p.status==='aguardando_cliente'?'<span class="tag blue">Aguardando resposta do cliente</span>':'<span class="tag amber">Proposta em andamento</span>'}</td><td>${esc(fmtD(p.enviada))}<div style="margin-top:3px">${dtag(p)}</div></td></tr>`).join('');
-  return `<div class="chips">${chip('','Todas',P.length)}${chip('andamento','Proposta em andamento',cnt('andamento'))}${chip('aguardando_cliente','Aguardando resposta do cliente',cnt('aguardando_cliente'))}</div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade / assunto</th><th>Situação</th><th>Última mensagem / dias</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma proposta nesta lista.</div></div>')+`<p class="small mut">Propostas e tratativas vêm do e-mail e do WhatsApp, não do Sekron Online. Dias = tempo desde a última mensagem da conversa. Atualizadas pelo Teo${D.at.prop?(' em '+fmtD(D.at.prop.slice(0,16))):''}.</p>`;
+  return psel+`<div class="chips">${chip('','Todas',P.length)}${chip('andamento','Proposta em andamento',cnt('andamento'))}${chip('aguardando_cliente','Aguardando resposta do cliente',cnt('aguardando_cliente'))}</div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade / assunto</th><th>Situação</th><th>Última mensagem / dias</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma proposta nesta lista.</div></div>')+`<p class="small mut">Propostas e tratativas vêm do e-mail e do WhatsApp, não do Sekron Online. Dias = tempo desde a última mensagem da conversa. Atualizadas pelo Teo${D.at.prop?(' em '+fmtD(D.at.prop.slice(0,16))):''}.</p>`;
 }
 load(); setInterval(load,5*60*1000);
 </script>

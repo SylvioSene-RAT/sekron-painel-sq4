@@ -77,7 +77,7 @@ async function load(){
   try{
     const r=await fetch(SB+'/rest/v1/rpc/get_panel',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({vt:VT})});
     if(!r.ok) throw new Error(r.status===400?'Link inválido ou sem permissão.':'Erro '+r.status);
-    const j=await r.json(); D={os:(j.os||{}).v||[],inop:((j.inop||{}).v||[]),trat:(j.trat||{}).v||{},prop:(j.prop||{}).v||[],reg:(j.reg||{}).v||{},meta:(j.meta||{}).v||{},at:{os:(j.os||{}).at,inop:(j.inop||{}).at,trat:(j.trat||{}).at,prop:(j.prop||{}).at}};
+    const j=await r.json(); D={os:(j.os||{}).v||[],inop:((j.inop||{}).v||[]),trat:(j.trat||{}).v||{},prop:(j.prop||{}).v||[],reg:(j.reg||{}).v||{},info:(j.info||{}).v||{},meta:(j.meta||{}).v||{},at:{os:(j.os||{}).at,inop:(j.inop||{}).at,trat:(j.trat||{}).at,prop:(j.prop||{}).at}};
     document.getElementById('err').style.display='none';
     render();
   }catch(e){const x=document.getElementById('err');x.textContent=e.message;x.style.display='block';document.getElementById('main').innerHTML='';}
@@ -98,6 +98,24 @@ function setF(k,v){F[k]=v;render()}
 function openCli(c){det=c;render();window.scrollTo(0,0)}
 function closeCli(){det=null;render()}
 
+
+function cliCards(){
+  const IN=(D.info&&D.info.clientes)||{}; const cs=Object.keys(IN).sort(); if(!cs.length) return '';
+  const inop=inopList().filter(i=>i.tp==='ALARME');
+  return '<h3 style="font:800 15px Barlow Condensed,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--navy);margin:6px 0 10px">Resumo por cliente</h3><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">'+cs.map(c=>{const v=IN[c];
+    const sc=inop.filter(i=>i.c===c).length; const os=D.os.filter(o=>o.c===c); const fo=os.filter(o=>osStatus(o)==='fora').length;
+    const pct=(v.sekron!=null&&v.voce!=null)?Math.round(100*v.sekron/(+v.sekron+ +v.voce)):null;
+    const dif=(v.ant!=null)?(+v.concl-+v.ant):null;
+    const row=(l,x)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line-2)"><span class="mut small">${l}</span><b style="text-align:right">${x}</b></div>`;
+    return `<div class="card" style="cursor:pointer" data-c="${esc(c)}" onclick="openCli(this.dataset.c)"><div style="font:800 17px Barlow Condensed,sans-serif;color:var(--navy);margin-bottom:6px">${esc(c)}</div>`+
+      row('O.S. abertas agora (painel)',os.length+(fo?` <span class="tag red">${fo} fora do prazo</span>`:''))+
+      row('Alarme sem comunicação agora',sc?`<span class="tag gray">${sc}</span>`:'<span class="tag green">0</span>')+
+      row('Concluídos na semana',v.concl+(dif==null?'':` <span class="mut small">(${dif>=0?'+':''}${dif} vs anterior)</span>`))+
+      row('Novos chamados na semana',v.novos)+
+      (pct==null?'':row('Abertos pela Sekron (período)',pct+'%'))+
+      row('Equipamentos que voltaram ao ar',v.voltaram)+
+      `<div class="mut small" style="margin-top:6px">Concluídos, novos, % e voltaram ao ar: informativo de ${esc(v.base)} (semana de ${esc((D.info&&D.info.semana)||'')}). Os demais números são ao vivo.</div></div>`}).join('')+'</div>';
+}
 function vGeral(){
   if(det) return vCli(det);
   const inop=inopList();
@@ -115,7 +133,7 @@ function vGeral(){
     const os=D.os.filter(o=>o.c===c), p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
     const ii=inop.filter(i=>i.c===c), so=ii.filter(i=>!i.os), st=so.filter(i=>!tratOf(i));
     return `<tr class="cli" onclick="openCli(this.dataset.c)" data-c="${esc(c)}"><td><b>${esc(c)}</b> <span class="go">ver detalhes &rsaquo;</span></td><td class="num">${os.length}</td><td class="num">${p}</td><td class="num">${f?`<span class="tag red">${f}</span>`:0}</td><td class="num">${ii.length}</td><td class="num">${so.length}</td><td class="num">${st.length?`<span class="tag red">${st.length}</span>`:0}</td></tr>`}).join('');
-  return cards+`<div class="wrap"><table><thead><tr><th>Cliente</th><th class="num">O.S. abertas</th><th class="num">No prazo</th><th class="num">Fora do prazo</th><th class="num">Inoperantes</th><th class="num">Sem O.S.</th><th class="num">Sem O.S. e sem tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return cards+cliCards()+`<div class="wrap"><table><thead><tr><th>Cliente</th><th class="num">O.S. abertas</th><th class="num">No prazo</th><th class="num">Fora do prazo</th><th class="num">Inoperantes</th><th class="num">Sem O.S.</th><th class="num">Sem O.S. e sem tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="small mut">Clique em um cliente para ver as O.S. e as tratativas. Prazo = Data SLA da O.S. no Sekron Online (maior data entre os registros da O.S.) comparada com hoje. Inoperante = equipamento com ${MIN_DIAS} dias ou mais sem comunicar, só clientes do Squad 4.</p>`;
 }
 

@@ -93,7 +93,7 @@ function render(){
   document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
   document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp,mon:vMon}[tab]();
 }
-function go(k){tab=k;det=null;history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
+function go(k){tab=k;det=null;F.mcli='';history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
 function setF(k,v){F[k]=v;render()}
 function openCli(c){det=c;render();window.scrollTo(0,0)}
 function closeCli(){det=null;render()}
@@ -198,20 +198,38 @@ function ageH(iso){if(!iso)return null;return (Date.parse(nowIso()+':00Z')-Date.
 function vMon(){
   const {U,sem}=monUnits(); const gh=ageH(D.meta.gerado), rh=ageH(D.reg&&D.reg.gerado);
   const old=gh==null||gh>2, regOld=rh==null||rh>3;
-  const warn=(old?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>DADO ANTIGO:</b> a última coleta do relatório de inoperantes tem ${gh==null?'idade desconhecida':gh.toFixed(1)+' h'}. Não confie no "sem inoperância" abaixo.</div>`:'')+(regOld?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>Cadastro de equipamentos desatualizado</b> (${rh==null?'sem leitura':rh.toFixed(1)+" h"}).</div>`:'');
-  let l=U; if(F.mcli) l=l.filter(u=>u.c===F.mcli);
-  const cs=[...new Set(U.map(u=>u.c))].sort();
-  const cnt=s=>l.filter(u=>u.st===s).length;
-  const f=F.mst===undefined?'prob':F.mst;
+  const bx=t=>`<div style="background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px">${t}</div>`;
+  const warn=(old?bx(`<b>DADO ANTIGO:</b> a última coleta do relatório de inoperantes tem ${gh==null?'idade desconhecida':gh.toFixed(1)+' h'}. Não confie no "sem inoperância" abaixo.`):'')+(regOld?bx(`<b>Cadastro de equipamentos desatualizado</b> (${rh==null?'sem leitura':rh.toFixed(1)+' h'}).`):'');
+  const gen=D.meta.gerado?fmtD(D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11)):'';
+  const note=`<p class="mut small" style="margin-top:14px">"Sem inoperância detectada na última coleta" NÃO prova comunicação recente: significa só que nenhum equipamento da unidade aparece no relatório Equipamentos Inoperantes do Sekron Online na coleta de ${esc(gen)}. "Parcial": só parte dos equipamentos cadastrados da unidade aparece inoperante. "Sem equipamento cadastrado": aparece no relatório mas não no cadastro OPERANTE/INOPERANTE. CFTV por câmera não é monitorado; só aparecem equipamentos de vídeo listados como inoperantes.</p>`;
+  const by={}; U.forEach(u=>{const o=by[u.c]=by[u.c]||{ok:0,off:0,parcial:0,cadinop:0,sem:0,vid:0};o[u.st]++;o.vid+=u.vd.length?1:0});
+  sem.forEach(x=>{const o=by[x.c]=by[x.c]||{ok:0,off:0,parcial:0,cadinop:0,sem:0,vid:0};o.sem++});
+  const mc=F.mcli;
+  if(!mc){
+    const cs=Object.keys(by).sort();
+    const tt={off:0,ok:0,tot:0}; cs.forEach(c=>{const o=by[c];tt.off+=o.off+o.parcial;tt.ok+=o.ok;tt.tot+=o.ok+o.off+o.parcial+o.cadinop});
+    const top=`<div class="cards"><div class="card"><div class="n">${tt.tot}</div><div class="l">unidades cadastradas</div></div><div class="card red"><div class="n">${tt.off}</div><div class="l">com alarme sem comunicação</div></div><div class="card green"><div class="n">${tt.ok}</div><div class="l">sem inoperância detectada</div></div></div>`;
+    const cards=cs.map(c=>{const o=by[c];const tot=o.ok+o.off+o.parcial+o.cadinop;const pb=o.off+o.parcial;
+      const row=(l,x)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line-2)"><span class="mut small">${l}</span><b style="text-align:right">${x}</b></div>`;
+      return `<div class="card" style="cursor:pointer" data-c="${esc(c)}" onclick="setF('mcli',this.dataset.c);window.scrollTo(0,0)"><div style="font:800 17px Barlow Condensed,sans-serif;color:var(--navy);margin-bottom:6px">${esc(c)}</div>`+
+        row('Unidades cadastradas',tot)+
+        row('Alarme sem comunicação',pb?`<span class="tag gray">${o.off}</span>`+(o.parcial?` <span class="tag amber">${o.parcial} parcial</span>`:''):'<span class="tag green">0</span>')+
+        row('Sem inoperância detectada',`<span class="tag green">${old?'dado antigo':o.ok}</span>`)+
+        (o.cadinop?row('Cadastro inoperante, fora do relatório',o.cadinop):'')+
+        (o.sem?row('Sem equipamento cadastrado',o.sem):'')+
+        (o.vid?row('Com CFTV inoperante',o.vid):'')+
+        `<div class="go small" style="margin-top:6px;color:var(--red)">ver unidades &rsaquo;</div></div>`}).join('');
+    return warn+top+`<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${cards}</div>`+`<p class="mut small">Squad 4 + Fleury (sem Atacadão). Fase 1: alarme. Coleta de ${esc(gen)} (atualiza de hora em hora).</p>`+note;
+  }
+  const l=U.filter(u=>u.c===mc); const f=F.mst===undefined?'prob':F.mst;
+  const cnt=s=>l.filter(u=>u.st===s).length; const ns=sem.filter(s=>s.c===mc).length;
   const chip=(k,t,n)=>`<span class="chip ${f===k?'active':''}" onclick="setF('mst','${k}')">${t} <span class="cnt">${n}</span></span>`;
-  const vis=f==='prob'?l.filter(u=>u.st==='off'||u.st==='parcial'||u.st==='cadinop'):f===''?l:f==='sem'?[]:l.filter(u=>u.st===f);
-  vis.sort((a,b)=>({off:0,parcial:1,cadinop:2,ok:3}[a.st]-{off:0,parcial:1,cadinop:2,ok:3}[b.st])||b.dias-a.dias);
+  const ord={off:0,parcial:1,cadinop:2,ok:3};
+  const vis=(f==='prob'?l.filter(u=>u.st!=='ok'):f===''?l:f==='sem'?[]:l.filter(u=>u.st===f)).sort((a,b)=>(ord[a.st]-ord[b.st])||b.dias-a.dias);
   const lab=u=>u.st==='off'?'<span class="tag gray">Alarme offline</span>':u.st==='parcial'?'<span class="tag amber">Parcial</span>':u.st==='cadinop'?'<span class="tag amber">Cadastro INOPERANTE, fora do relatório</span>':(old?'<span class="tag gray">Dado antigo</span>':'<span class="tag green">Sem inoperância detectada na última coleta</span>');
-  const rows=vis.slice(0,500).map(u=>`<tr style="${u.st==='off'?'opacity:.62':''}"><td><b>${esc(u.c)}</b></td><td>${esc(u.n)}<div class="mut small">cód. estab. ${esc(u.loc)} &middot; ${u.tot} equip. cadastrados</div></td><td>${lab(u)}${u.vd.length?`<div class="mut small">CFTV inoperante: ${u.vd.length}</div>`:''}</td><td class="num">${u.al.length?'<b>'+u.dias+'</b>':''}</td><td class="mut small">${u.al.map(x=>esc(x.cod+' '+(x.mod||''))).join('<br>')}</td></tr>`).join('');
-  const semT=sem.length&&(f==='sem'||f==='prob'||f==='')?`<div class="wrap" style="margin-top:14px"><table><thead><tr><th colspan="3">Sem equipamento cadastrado no cadastro OPERANTE/INOPERANTE (aparecem no relatório de inoperantes)</th></tr></thead><tbody>${sem.filter(s=>!F.mcli||s.c===F.mcli).map(s=>`<tr><td><b>${esc(s.c)}</b></td><td>${esc(s.n)}</td><td>${s.rows.map(x=>esc(x.tp)+' '+esc(x.cod)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:'';
-  const byC={}; U.forEach(u=>{const o=byC[u.c]=byC[u.c]||{ok:0,off:0,parcial:0,cadinop:0};o[u.st]++});
-  const sumT=`<div class="wrap" style="margin-bottom:14px"><table><thead><tr><th>Cliente</th><th class="num">Unidades cadastradas</th><th class="num">Sem inoperância detectada</th><th class="num">Parcial</th><th class="num">Alarme offline</th><th class="num">Cadastro inoperante</th></tr></thead><tbody>${Object.keys(byC).sort().map(c=>{const o=byC[c];return `<tr style="cursor:pointer" onclick="F.mcli='${esc(c)}';render()"><td><b>${esc(c)}</b></td><td class="num">${o.ok+o.off+o.parcial+o.cadinop}</td><td class="num">${o.ok}</td><td class="num">${o.parcial}</td><td class="num">${o.off}</td><td class="num">${o.cadinop}</td></tr>`}).join('')}</tbody></table></div>`;
-  return warn+`<div class="bar"><label>Cliente</label><select onchange="setF('mcli',this.value)"><option value="">Todos</option>${cs.map(c=>`<option ${F.mcli===c?'selected':''}>${esc(c)}</option>`).join('')}</select><span class="mut small">Cobertura: Squad 4 + Fleury (sem Atacadão). Fase 1: alarme.</span></div>`+(F.mcli?'':sumT)+`<div class="chips">${chip('prob','Com problema',cnt('off')+cnt('parcial')+cnt('cadinop'))}${chip('off','Alarme offline',cnt('off'))}${chip('parcial','Parcial',cnt('parcial'))}${chip('cadinop','Cadastro inoperante',cnt('cadinop'))}${chip('ok','Sem inoperância detectada',cnt('ok'))}${chip('','Todas',l.length)}${chip('sem','Sem equipamento cadastrado',sem.filter(s=>!F.mcli||s.c===F.mcli).length)}</div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th>Situação</th><th class="num">Dias off</th><th>Equipamento</th></tr></thead><tbody>${rows}</tbody></table></div>`:(f==='sem'?'':'<div class="wrap"><div class="empty">Nenhuma unidade nesta lista.</div></div>'))+semT+`<p class="mut small" style="margin-top:14px">Como ler: "Sem inoperância detectada na última coleta" NÃO prova comunicação recente. Significa apenas que nenhum equipamento da unidade aparece no relatório Equipamentos Inoperantes do Sekron Online na coleta de ${esc(fmtD(D.meta.gerado?D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11):''))}. Unidade "Parcial": só parte dos equipamentos cadastrados aparece inoperante. O cadastro (status OPERANTE/INOPERANTE por estabelecimento) foi lido em ${esc(fmtD(D.reg&&D.reg.gerado?D.reg.gerado.slice(0,10)+'T'+D.reg.gerado.slice(11):''))}. CFTV por câmera não é monitorado; só aparecem DVRs/equipamentos de vídeo listados como inoperantes.</p>`;
+  const rows=vis.slice(0,600).map(u=>`<tr style="${u.st==='off'?'opacity:.62':''}"><td>${esc(u.n)}<div class="mut small">cód. estab. ${esc(u.loc)} &middot; ${u.tot} equip. cadastrados</div></td><td>${lab(u)}${u.vd.length?`<div class="mut small">CFTV inoperante: ${u.vd.length}</div>`:''}</td><td class="num">${u.al.length?'<b>'+u.dias+'</b>':''}</td><td class="mut small">${u.al.map(x=>esc(x.cod+' '+(x.mod||''))).join('<br>')}</td></tr>`).join('');
+  const semT=(f==='sem'||f==='prob'||f==='')&&ns?`<div class="wrap" style="margin-top:14px"><table><thead><tr><th colspan="2">Sem equipamento cadastrado (aparecem no relatório de inoperantes, mas não no cadastro OPERANTE/INOPERANTE)</th></tr></thead><tbody>${sem.filter(s=>s.c===mc).map(s=>`<tr><td>${esc(s.n)}</td><td class="mut small">${s.rows.map(x=>esc(x.tp)+' '+esc(x.cod)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:'';
+  return warn+`<p><a href="#" onclick="setF('mcli','');return false" style="color:var(--red);font-weight:700">&lsaquo; Todos os clientes</a></p><h2 style="font:800 22px Barlow Condensed,sans-serif;color:var(--navy);margin:4px 0 12px">${esc(mc)}</h2><div class="chips">${chip('prob','Com problema',l.length-cnt('ok'))}${chip('off','Alarme offline',cnt('off'))}${chip('parcial','Parcial',cnt('parcial'))}${chip('cadinop','Cadastro inoperante',cnt('cadinop'))}${chip('ok','Sem inoperância detectada',cnt('ok'))}${chip('','Todas',l.length)}${chip('sem','Sem equipamento cadastrado',ns)}</div>`+(rows?`<div class="wrap"><table><thead><tr><th>Unidade</th><th>Situação</th><th class="num">Dias off</th><th>Equipamento</th></tr></thead><tbody>${rows}</tbody></table></div>`:(f==='sem'?'':'<div class="wrap"><div class="empty">Nenhuma unidade nesta lista.</div></div>'))+semT+note;
 }
 load(); setInterval(load,5*60*1000);
 </script>

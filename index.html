@@ -179,8 +179,8 @@ function monUnits(){
 function ageH(iso){if(!iso)return null;return (Date.parse(nowIso()+':00Z')-Date.parse(iso.slice(0,16)+':00Z'))/36e5}
 function vMon(){
   const {U,sem}=monUnits(); const gh=ageH(D.meta.gerado), rh=ageH(D.reg&&D.reg.gerado);
-  const old=gh==null||gh>2, regOld=rh==null||rh>36;
-  const warn=(old?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>DADO ANTIGO:</b> a última coleta do relatório de inoperantes tem ${gh==null?'idade desconhecida':gh.toFixed(1)+' h'}. Não confie no "sem inoperância" abaixo.</div>`:'')+(regOld?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>Cadastro de equipamentos desatualizado</b> (${rh==null?'sem leitura':rh.toFixed(0)+' h'}).</div>`:'');
+  const old=gh==null||gh>2, regOld=rh==null||rh>3;
+  const warn=(old?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>DADO ANTIGO:</b> a última coleta do relatório de inoperantes tem ${gh==null?'idade desconhecida':gh.toFixed(1)+' h'}. Não confie no "sem inoperância" abaixo.</div>`:'')+(regOld?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>Cadastro de equipamentos desatualizado</b> (${rh==null?'sem leitura':rh.toFixed(1)+" h"}).</div>`:'');
   let l=U; if(F.mcli) l=l.filter(u=>u.c===F.mcli);
   const cs=[...new Set(U.map(u=>u.c))].sort();
   const cnt=s=>l.filter(u=>u.st===s).length;

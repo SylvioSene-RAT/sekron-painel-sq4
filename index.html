@@ -65,7 +65,7 @@ h2:first-child{margin-top:6px}
 <script>
 const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
 const MIN_DIAS=2;
-const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas']];
+const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas'],['mon','Monitoramento alarme']];
 let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',pcli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
 const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,7 +77,7 @@ async function load(){
   try{
     const r=await fetch(SB+'/rest/v1/rpc/get_panel',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({vt:VT})});
     if(!r.ok) throw new Error(r.status===400?'Link inválido ou sem permissão.':'Erro '+r.status);
-    const j=await r.json(); D={os:(j.os||{}).v||[],inop:((j.inop||{}).v||[]),trat:(j.trat||{}).v||{},prop:(j.prop||{}).v||[],meta:(j.meta||{}).v||{},at:{os:(j.os||{}).at,inop:(j.inop||{}).at,trat:(j.trat||{}).at,prop:(j.prop||{}).at}};
+    const j=await r.json(); D={os:(j.os||{}).v||[],inop:((j.inop||{}).v||[]),trat:(j.trat||{}).v||{},prop:(j.prop||{}).v||[],reg:(j.reg||{}).v||{},meta:(j.meta||{}).v||{},at:{os:(j.os||{}).at,inop:(j.inop||{}).at,trat:(j.trat||{}).at,prop:(j.prop||{}).at}};
     document.getElementById('err').style.display='none';
     render();
   }catch(e){const x=document.getElementById('err');x.textContent=e.message;x.style.display='block';document.getElementById('main').innerHTML='';}
@@ -91,7 +91,7 @@ function render(){
   const upd=D.meta.gerado?('Dados do Sekron Online: '+fmtD(D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11))):'';
   document.getElementById('upd').textContent=upd+' (atualiza de hora em hora)';
   document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
-  document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp}[tab]();
+  document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp,mon:vMon}[tab]();
 }
 function go(k){tab=k;det=null;history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
 function setF(k,v){F[k]=v;render()}
@@ -164,6 +164,36 @@ function vProp(){
   const dtag=p=>{const n=p.n; if(n==null)return ''; const cls=n>=3?'red':(n>=1?'amber':'gray'); const w=p.status==='aguardando_cliente'?'sem resposta do cliente':'em andamento'; return `<span class="tag ${cls}">${n===0?'hoje':n+(n===1?' dia':' dias')}</span> <span class="mut small">${w}</span>`};
   const rows=l.map(p=>`<tr class="${p.status==='aguardando_cliente'&&p.n>=3?'alert':''}"><td><b>${esc(p.c)}</b></td><td>${esc(p.est||'')}<div class="mut small">${esc(p.ref||'')}</div></td><td>${p.status==='aguardando_cliente'?'<span class="tag blue">Aguardando resposta do cliente</span>':'<span class="tag amber">Proposta em andamento</span>'}</td><td>${esc(fmtD(p.enviada))}<div style="margin-top:3px">${dtag(p)}</div></td></tr>`).join('');
   return psel+`<div class="chips">${chip('','Todas',P.length)}${chip('andamento','Proposta em andamento',cnt('andamento'))}${chip('aguardando_cliente','Aguardando resposta do cliente',cnt('aguardando_cliente'))}</div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade / assunto</th><th>Situação</th><th>Última mensagem / dias</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma proposta nesta lista.</div></div>')+`<p class="small mut">Propostas e tratativas vêm do e-mail e do WhatsApp, não do Sekron Online. Dias = tempo desde a última mensagem da conversa. Atualizadas pelo Teo${D.at.prop?(' em '+fmtD(D.at.prop.slice(0,16))):''}.</p>`;
+}
+
+function monUnits(){
+  const R=(D.reg&&D.reg.u)||{}; const by={}; D.inop.forEach(i=>{if(i.loc)(by[i.loc]=by[i.loc]||[]).push(i)});
+  const U=[];
+  for(const loc in R){const r=R[loc]; const rows=by[loc]||[]; const al=rows.filter(x=>x.tp==='ALARME'), vd=rows.filter(x=>x.tp!=='ALARME');
+    const tot=(r.o||0)+(r.i||0); let st;
+    if(al.length) st=al.length>=tot?'off':'parcial'; else if(r.s==='I') st='cadinop'; else st='ok';
+    U.push({loc,c:r.c,n:r.n,tot,st,al,vd,dias:al.length?Math.max(...al.map(x=>x.dias)):0,cs:r.s,i:r.i||0});}
+  const sem=[]; for(const loc in by){ if(!R[loc]) sem.push({loc,c:by[loc][0].c,n:by[loc][0].est,rows:by[loc]}); }
+  return {U,sem};
+}
+function ageH(iso){if(!iso)return null;return (Date.parse(nowIso()+':00Z')-Date.parse(iso.slice(0,16)+':00Z'))/36e5}
+function vMon(){
+  const {U,sem}=monUnits(); const gh=ageH(D.meta.gerado), rh=ageH(D.reg&&D.reg.gerado);
+  const old=gh==null||gh>2, regOld=rh==null||rh>36;
+  const warn=(old?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>DADO ANTIGO:</b> a última coleta do relatório de inoperantes tem ${gh==null?'idade desconhecida':gh.toFixed(1)+' h'}. Não confie no "sem inoperância" abaixo.</div>`:'')+(regOld?`<div class="err" style="display:block;background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px"><b>Cadastro de equipamentos desatualizado</b> (${rh==null?'sem leitura':rh.toFixed(0)+' h'}).</div>`:'');
+  let l=U; if(F.mcli) l=l.filter(u=>u.c===F.mcli);
+  const cs=[...new Set(U.map(u=>u.c))].sort();
+  const cnt=s=>l.filter(u=>u.st===s).length;
+  const f=F.mst===undefined?'prob':F.mst;
+  const chip=(k,t,n)=>`<span class="chip ${f===k?'active':''}" onclick="setF('mst','${k}')">${t} <span class="cnt">${n}</span></span>`;
+  const vis=f==='prob'?l.filter(u=>u.st==='off'||u.st==='parcial'||u.st==='cadinop'):f===''?l:f==='sem'?[]:l.filter(u=>u.st===f);
+  vis.sort((a,b)=>({off:0,parcial:1,cadinop:2,ok:3}[a.st]-{off:0,parcial:1,cadinop:2,ok:3}[b.st])||b.dias-a.dias);
+  const lab=u=>u.st==='off'?'<span class="tag gray">Alarme offline</span>':u.st==='parcial'?'<span class="tag amber">Parcial</span>':u.st==='cadinop'?'<span class="tag amber">Cadastro INOPERANTE, fora do relatório</span>':(old?'<span class="tag gray">Dado antigo</span>':'<span class="tag green">Sem inoperância detectada na última coleta</span>');
+  const rows=vis.slice(0,500).map(u=>`<tr style="${u.st==='off'?'opacity:.62':''}"><td><b>${esc(u.c)}</b></td><td>${esc(u.n)}<div class="mut small">cód. estab. ${esc(u.loc)} &middot; ${u.tot} equip. cadastrados</div></td><td>${lab(u)}${u.vd.length?`<div class="mut small">CFTV inoperante: ${u.vd.length}</div>`:''}</td><td class="num">${u.al.length?'<b>'+u.dias+'</b>':''}</td><td class="mut small">${u.al.map(x=>esc(x.cod+' '+(x.mod||''))).join('<br>')}</td></tr>`).join('');
+  const semT=sem.length&&(f==='sem'||f==='prob'||f==='')?`<div class="wrap" style="margin-top:14px"><table><thead><tr><th colspan="3">Sem equipamento cadastrado no cadastro OPERANTE/INOPERANTE (aparecem no relatório de inoperantes)</th></tr></thead><tbody>${sem.filter(s=>!F.mcli||s.c===F.mcli).map(s=>`<tr><td><b>${esc(s.c)}</b></td><td>${esc(s.n)}</td><td>${s.rows.map(x=>esc(x.tp)+' '+esc(x.cod)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:'';
+  const byC={}; U.forEach(u=>{const o=byC[u.c]=byC[u.c]||{ok:0,off:0,parcial:0,cadinop:0};o[u.st]++});
+  const sumT=`<div class="wrap" style="margin-bottom:14px"><table><thead><tr><th>Cliente</th><th class="num">Unidades cadastradas</th><th class="num">Sem inoperância detectada</th><th class="num">Parcial</th><th class="num">Alarme offline</th><th class="num">Cadastro inoperante</th></tr></thead><tbody>${Object.keys(byC).sort().map(c=>{const o=byC[c];return `<tr style="cursor:pointer" onclick="F.mcli='${esc(c)}';render()"><td><b>${esc(c)}</b></td><td class="num">${o.ok+o.off+o.parcial+o.cadinop}</td><td class="num">${o.ok}</td><td class="num">${o.parcial}</td><td class="num">${o.off}</td><td class="num">${o.cadinop}</td></tr>`}).join('')}</tbody></table></div>`;
+  return warn+`<div class="bar"><label>Cliente</label><select onchange="setF('mcli',this.value)"><option value="">Todos</option>${cs.map(c=>`<option ${F.mcli===c?'selected':''}>${esc(c)}</option>`).join('')}</select><span class="mut small">Cobertura: Squad 4 + Fleury (sem Atacadão). Fase 1: alarme.</span></div>`+(F.mcli?'':sumT)+`<div class="chips">${chip('prob','Com problema',cnt('off')+cnt('parcial')+cnt('cadinop'))}${chip('off','Alarme offline',cnt('off'))}${chip('parcial','Parcial',cnt('parcial'))}${chip('cadinop','Cadastro inoperante',cnt('cadinop'))}${chip('ok','Sem inoperância detectada',cnt('ok'))}${chip('','Todas',l.length)}${chip('sem','Sem equipamento cadastrado',sem.filter(s=>!F.mcli||s.c===F.mcli).length)}</div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th>Situação</th><th class="num">Dias off</th><th>Equipamento</th></tr></thead><tbody>${rows}</tbody></table></div>`:(f==='sem'?'':'<div class="wrap"><div class="empty">Nenhuma unidade nesta lista.</div></div>'))+semT+`<p class="mut small" style="margin-top:14px">Como ler: "Sem inoperância detectada na última coleta" NÃO prova comunicação recente. Significa apenas que nenhum equipamento da unidade aparece no relatório Equipamentos Inoperantes do Sekron Online na coleta de ${esc(fmtD(D.meta.gerado?D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11):''))}. Unidade "Parcial": só parte dos equipamentos cadastrados aparece inoperante. O cadastro (status OPERANTE/INOPERANTE por estabelecimento) foi lido em ${esc(fmtD(D.reg&&D.reg.gerado?D.reg.gerado.slice(0,10)+'T'+D.reg.gerado.slice(11):''))}. CFTV por câmera não é monitorado; só aparecem DVRs/equipamentos de vídeo listados como inoperantes.</p>`;
 }
 load(); setInterval(load,5*60*1000);
 </script>

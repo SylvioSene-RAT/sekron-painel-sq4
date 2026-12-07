@@ -65,7 +65,7 @@ h2:first-child{margin-top:6px}
 <script>
 const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
 const MIN_DIAS=2;
-const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas'],['mon','Monitoramento alarme']];
+const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas'],['mon','Monitoramento alarme'],['ins','Instalações em aberto']];
 let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',pcli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
 const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -91,7 +91,7 @@ function render(){
   const upd=D.meta.gerado?('Dados do Sekron Online: '+fmtD(D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11))):'';
   document.getElementById('upd').textContent=upd+' (atualiza de hora em hora)';
   document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
-  document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp,mon:vMon}[tab]();
+  document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp,mon:vMon,ins:vIns}[tab]();
 }
 function go(k){tab=k;det=null;F.mcli='';history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
 function setF(k,v){F[k]=v;render()}
@@ -171,6 +171,24 @@ function vOs(){
   const rows=l.slice(0,600).map(o=>{const s=osStatus(o);const d=s==='fora'?diasDe(o.sla):null;
     return `<tr><td><b>${esc(o.c)}</b></td><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div></td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.ts)}<div class="mut small">${esc(o.sol||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td><td>${s==='fora'?`<span class="tag red">fora, ${d}d</span>`:s==='prazo'?'<span class="tag green">no prazo</span>':'<span class="tag gray">sem SLA</span>'}<div class="mut small">${esc(fmtD(o.sla))}</div></td></tr>`}).join('');
   return `<div class="bar">${cliSelect()}<label>Prazo</label><select onchange="setF('prazo',this.value)"><option value="">Todos</option><option value="prazo" ${F.prazo==='prazo'?'selected':''}>No prazo</option><option value="fora" ${F.prazo==='fora'?'selected':''}>Fora do prazo</option></select><span class="mut small">${l.length} O.S.${l.length>600?' (mostrando 600)':''}, mais vencidas primeiro.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhuma O.S.</div>');
+}
+function insAll(){return D.os.filter(o=>o.sq===1&&/INSTALA/i.test(o.ts||'')&&!/RETIRADA/i.test(o.ts||''))}
+function vIns(){
+  const all=insAll(); const tem=D.os.some(o=>o.sq!=null);
+  let l=all.filter(o=>o.ts==='INSTALAÇÃO'); const exc={};
+  all.filter(o=>o.ts!=='INSTALAÇÃO').forEach(o=>{exc[o.ts]=(exc[o.ts]||0)+1});
+  if(F.cli) l=l.filter(o=>o.c===F.cli);
+  l.sort((a,b)=>(a.ag||'9999').localeCompare(b.ag||'9999')||(a.est||'').localeCompare(b.est||''));
+  const sem=l.filter(o=>!o.ag).length;
+  const cs=[...new Set(l.map(o=>o.c))].sort();
+  const H=t=>`<h3 style="font:800 15px Barlow Condensed,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--navy);margin:14px 0 8px">${t}</h3>`;
+  const secs=cs.map(c=>{const li=l.filter(o=>o.c===c);
+    const rows=li.map(o=>`<tr><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div></td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td></tr>`).join('');
+    return H(esc(c)+' <span class="tag gray">'+li.length+'</span>')+`<div class="wrap"><table><thead><tr><th>O.S.</th><th>Unidade</th><th>Técnico</th><th>Agenda</th></tr></thead><tbody>${rows}</tbody></table></div>`}).join('');
+  const ex=Object.keys(exc).sort().map(k=>`${esc(k.toLowerCase())}: ${exc[k]}`).join(' &middot; ');
+  return `<div class="bar">${cliSelect()}<span class="mut small">${l.length} O.S. de instalação abertas por integrantes do Squad 4${sem?`, ${sem} sem agenda`:''}. Ordenadas pela data agendada.</span></div>`+(tem?'':'<div class="empty">Aguardando a próxima atualização horária.</div>')+(secs||(tem?'<div class="empty">Nenhuma O.S. de instalação aberta.</div>':''))+
+   `<div class="mut small" style="margin-top:12px">Fora desta lista por ora${ex?' ('+ex+')':': nada'}.</div>`+
+   H('Logística: material não liberado ou enviado')+`<div class="empty">Em construção: depende do acesso ao Sek-Log.</div>`;
 }
 function vProp(){
   const P0=(D.prop||[]).map(p=>({...p,n:diasDe(p.enviada)})).sort((a,b)=>(b.n||0)-(a.n||0));

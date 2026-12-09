@@ -82,6 +82,14 @@ async function load(){
     render();
   }catch(e){const x=document.getElementById('err');x.textContent=e.message;x.style.display='block';document.getElementById('main').innerHTML='';}
 }
+function inopGroups(l){const m=new Map();l.forEach(i=>{const k=i.c+'|'+(i.loc||i.est);if(!m.has(k))m.set(k,[]);m.get(k).push(i)});
+  return [...m.values()].map(it=>{it.sort((a,b)=>b.dias-a.dias);const f=it[0];const os=[...new Set(it.map(x=>x.os).filter(Boolean))];const t=it.map(tratOf).find(Boolean)||null;const semOs=it.some(x=>!x.os);
+    return {c:f.c,est:f.est,mun:f.mun,uf:f.uf,dias:f.dias,items:it,os,t,semOs,st:[...new Set(it.map(x=>x.st).filter(x=>x&&x!=='-'))],alert:semOs&&!t}}).sort((a,b)=>b.dias-a.dias)}
+function gDesc(g){const it=g.items; if(it.length===1) return esc(it[0].mod||'');
+  const dd=new Set(it.map(x=>x.dias)).size>1;
+  return `<b>${it.length} equipamentos inoperantes:</b> `+it.map(x=>esc(x.mod||'equipamento')+(dd?` (${x.dias}d)`:'')+(g.os.length&&!x.os?' (sem O.S.)':'')).join('; ')}
+function gOs(g){return g.os.map(n=>`<span class="tag blue">O.S. ${esc(n)}</span>${lg(n)}`).join(' ')+(g.semOs?(g.os.length?' <span class="mut small">algum equipamento sem O.S.</span>':'<span class="tag gray">sem O.S.</span>'):'')}
+function gTrat(g){const t=g.t; return t?`<span class="tag ${t.st==='encerrada'?'green':'amber'}">${esc(t.canal||'tratativa')}</span> ${esc(t.txt||'')} <span class="mut small">${esc(fmtD(t.dt))}</span>`:(g.os.length?'<span class="mut">acompanhar pela O.S.</span>':'<span class="tag red">sem tratativa</span>')}
 function inopList(){return D.inop.filter(x=>x.dias>=MIN_DIAS).sort((a,b)=>b.dias-a.dias)}
 function osStatus(o){if(!o.sla)return 'sem';return o.sla<nowIso()?'fora':'prazo'}
 function tratOf(x){return D.trat[x.cod]||D.trat[x.est]||null}
@@ -126,8 +134,8 @@ function vGeral(){
    <div class="card"><div class="n">${tot.os}</div><div class="l">O.S. em aberto</div></div>
    <div class="card green"><div class="n">${tot.prazo}</div><div class="l">no prazo</div></div>
    <div class="card red"><div class="n">${tot.fora}</div><div class="l">fora do prazo</div></div>
-   <div class="card amber"><div class="n">${inop.length}</div><div class="l">inoperantes (${MIN_DIAS}+ dias)</div></div>
-   <div class="card red"><div class="n">${semOsSemTrat.length}</div><div class="l">inoperantes sem O.S. e sem tratativa</div></div>
+   <div class="card amber"><div class="n">${inop.length}</div><div class="l">equipamentos inoperantes (${MIN_DIAS}+ dias)</div></div>
+   <div class="card red"><div class="n">${semOsSemTrat.length}</div><div class="l">equipamentos inoperantes sem O.S. e sem tratativa</div></div>
   </div>`;
   const rows=clientes().map(c=>{
     const os=D.os.filter(o=>o.c===c), p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
@@ -145,25 +153,22 @@ function vCli(c){
   const p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
   const osT=os.length?`<div class="wrap"><table><thead><tr><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${os.map(osRow).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma O.S. em aberto.</div></div>';
   const osByCod={};
-  const iiT=ii.length?`<div class="wrap"><table><thead><tr><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${ii.map(i=>{const t=tratOf(i),alert=!i.os&&!t;
-    return `<tr class="${alert?'alert':''}"><td>${esc(i.est)}<div class="mut small">${esc(i.mun||'')} ${esc(i.uf||'')}</div></td><td class="num"><b>${i.dias}</b></td><td>${i.os?`<span class="tag blue">O.S. ${esc(i.os)}</span>${lg(i.os)}`:'<span class="tag gray">sem O.S.</span>'}</td><td>${t?`<span class="tag ${t.st==='encerrada'?'green':'amber'}">${esc(t.canal||'tratativa')}</span> ${esc(t.txt||'')} <span class="mut small">${esc(fmtD(t.dt))}</span>`:(i.os?'<span class="mut">acompanhar pela O.S.</span>':'<span class="tag red">sem tratativa</span>')}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhum inoperante com 2+ dias.</div></div>';
+  const gg=inopGroups(ii);
+  const iiT=gg.length?`<div class="wrap"><table><thead><tr><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${gg.map(g=>`<tr class="${g.alert?'alert':''}"><td>${esc(g.est)}<div class="mut small">${esc(g.mun||'')} ${esc(g.uf||'')} &middot; ${gDesc(g)}</div></td><td class="num"><b>${g.dias}</b></td><td>${gOs(g)}</td><td>${gTrat(g)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhum inoperante com 2+ dias.</div></div>';
   return `<div class="bar"><button class="btn" onclick="closeCli()">&lsaquo; Voltar à visão geral</button></div>
-  <div class="cards"><div class="card"><div class="n">${os.length}</div><div class="l">O.S. em aberto</div></div><div class="card green"><div class="n">${p}</div><div class="l">no prazo</div></div><div class="card red"><div class="n">${f}</div><div class="l">fora do prazo</div></div><div class="card amber"><div class="n">${ii.length}</div><div class="l">inoperantes (${MIN_DIAS}+ dias)</div></div></div>
+  <div class="cards"><div class="card"><div class="n">${os.length}</div><div class="l">O.S. em aberto</div></div><div class="card green"><div class="n">${p}</div><div class="l">no prazo</div></div><div class="card red"><div class="n">${f}</div><div class="l">fora do prazo</div></div><div class="card amber"><div class="n">${ii.length}</div><div class="l">inoperantes (${MIN_DIAS}+ dias, equipamentos)</div></div></div>
   <h2>${esc(c)}: O.S. em aberto (${os.length})</h2>${osT}
-  <h2>${esc(c)}: inoperantes e tratativas (${ii.length})</h2>${iiT}`;
+  <h2>${esc(c)}: inoperantes e tratativas (${gg.length} unidade${gg.length===1?'':'s'}, ${ii.length} equipamentos)</h2>${iiT}`;
 }
 function cliSelect(){return `<label>Cliente</label><select onchange="setF('cli',this.value)"><option value="">Todos</option>${clientes().map(c=>`<option ${F.cli===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`}
 function vInop(){
   let l=inopList(); if(F.cli) l=l.filter(i=>i.c===F.cli);
-  const nAll=l.length, nSem=l.filter(i=>!i.os&&!tratOf(i)).length;
-  if(F.inop==='sem') l=l.filter(i=>!i.os&&!tratOf(i));
+  let G=inopGroups(l); const nAll=G.length, nSem=G.filter(g=>g.alert).length;
+  if(F.inop==='sem') G=G.filter(g=>g.alert);
   const ichip=(k,t,n)=>`<span class="chip ${F.inop===k?'active':''}" onclick="setF('inop','${k}')">${t} <span class="cnt">${n}</span></span>`;
-  const rows=l.map(i=>{
-    const t=tratOf(i), alert=!i.os&&!t;
-    const osCell=i.os?`<span class="tag blue">O.S. ${esc(i.os)}</span>${lg(i.os)}`:`<span class="tag gray">sem O.S.</span>`;
-    const tCell=t?`<span class="tag ${t.st==='encerrada'?'green':'amber'}">${esc(t.canal||'tratativa')}</span> ${esc(t.txt||'')} <span class="mut small">${esc(fmtD(t.dt))}</span>`:(i.os?'<span class="mut">acompanhar pela O.S.</span>':'<span class="tag red">sem tratativa</span>');
-    return `<tr class="${alert?'alert':''}"><td><b>${esc(i.c)}</b></td><td>${esc(i.est)}<div class="mut small">${esc(i.mun||'')} ${esc(i.uf||'')} &middot; ${esc(i.mod||'')}</div></td><td class="num"><b>${i.dias}</b></td><td>${osCell}${i.st&&i.st!=='-'?`<div class="mut small">${esc(i.st)}</div>`:''}</td><td>${tCell}</td></tr>`}).join('');
-  return `<div class="chips">${ichip('','Todos',nAll)}${ichip('sem','Sem tratativa (sem O.S. e sem e-mail)',nSem)}</div><div class="bar">${cliSelect()}<span class="mut small">${l.length} equipamentos com ${MIN_DIAS}+ dias. Barra vermelha = sem O.S. e sem tratativa.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhum inoperante nesta lista.</div>');
+  const rows=G.map(g=>`<tr class="${g.alert?'alert':''}"><td><b>${esc(g.c)}</b></td><td>${esc(g.est)}<div class="mut small">${esc(g.mun||'')} ${esc(g.uf||'')} &middot; ${gDesc(g)}</div></td><td class="num"><b>${g.dias}</b></td><td>${gOs(g)}${g.st.length?`<div class="mut small">${g.st.map(esc).join('; ')}</div>`:''}</td><td>${gTrat(g)}</td></tr>`).join('');
+  const ne=G.reduce((a,g)=>a+g.items.length,0);
+  return `<div class="chips">${ichip('','Todas as unidades',nAll)}${ichip('sem','Sem tratativa (sem O.S. e sem e-mail)',nSem)}</div><div class="bar">${cliSelect()}<span class="mut small">${G.length} unidades com inoperantes de ${MIN_DIAS}+ dias (${ne} equipamentos). Unidade com mais de um equipamento aparece em uma linha, itens descritos abaixo do nome. Barra vermelha = sem O.S. e sem tratativa.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhum inoperante nesta lista.</div>');
 }
 function vOs(){
   let l=D.os.slice(); if(F.cli) l=l.filter(o=>o.c===F.cli); if(F.prazo) l=l.filter(o=>osStatus(o)===F.prazo);

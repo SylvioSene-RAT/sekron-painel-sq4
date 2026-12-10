@@ -77,7 +77,7 @@ async function load(){
   try{
     const r=await fetch(SB+'/rest/v1/rpc/get_panel',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({vt:VT})});
     if(!r.ok) throw new Error(r.status===400?'Link inválido ou sem permissão.':'Erro '+r.status);
-    const j=await r.json(); D={os:(j.os||{}).v||[],inop:((j.inop||{}).v||[]),trat:(j.trat||{}).v||{},prop:(j.prop||{}).v||[],reg:(j.reg||{}).v||{},info:(j.info||{}).v||{},log:(j.log||{}).v||{},meta:(j.meta||{}).v||{},at:{os:(j.os||{}).at,inop:(j.inop||{}).at,trat:(j.trat||{}).at,prop:(j.prop||{}).at}};
+    const j=await r.json(); D={os:(j.os||{}).v||[],inop:((j.inop||{}).v||[]),trat:(j.trat||{}).v||{},prop:(j.prop||{}).v||[],reg:(j.reg||{}).v||{},info:(j.info||{}).v||{},log:(j.log||{}).v||{},meta:(j.meta||{}).v||{},sem:(j.sem||{}).v||null,at:{os:(j.os||{}).at,inop:(j.inop||{}).at,trat:(j.trat||{}).at,prop:(j.prop||{}).at}};
     document.getElementById('err').style.display='none';
     render();
   }catch(e){const x=document.getElementById('err');x.textContent=e.message;x.style.display='block';document.getElementById('main').innerHTML='';}
@@ -125,6 +125,12 @@ function cliCards(){
       row('Equipamentos que voltaram ao ar',v.voltaram)+
       `<div class="mut small" style="margin-top:6px">Concluídos, novos, % e voltaram ao ar: informativo de ${esc(v.base)} (semana de ${esc((D.info&&D.info.semana)||'')}). Os demais números são ao vivo.</div></div>`}).join('')+'</div>';
 }
+function semBlock(){
+  const S=D.sem; if(!S||!S.clientes) return '';
+  const cs=Object.keys(S.clientes).sort((a,b)=>(S.clientes[b]-S.clientes[a])||a.localeCompare(b));
+  const chips=cs.map(c=>`<span class="tag gray" style="font-size:12px;padding:3px 8px">${esc(c)} <b>${S.clientes[c]}</b></span>`).join(' ');
+  return `<h3 style="font:800 15px Barlow Condensed,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--navy);margin:14px 0 10px">Encerradas na semana de ${esc(S.periodo||'')} (bloco datado)</h3><div class="card"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="tag green">Total <b>${S.total}</b></span>${chips}</div><div class="mut small" style="margin-top:6px">O.S. encerradas por cliente no Squad 4, ${esc(S.fonte||'')}. Bloco separado e datado: não altera os cards acima nem os números ao vivo.</div></div>`;
+}
 function vGeral(){
   if(det) return vCli(det);
   const inop=inopList();
@@ -142,7 +148,7 @@ function vGeral(){
     const os=D.os.filter(o=>o.c===c), p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
     const ii=inopGroups(inop.filter(i=>i.c===c)), so=ii.filter(g=>g.semOs), st=ii.filter(g=>g.alert);
     return `<tr class="cli" onclick="openCli(this.dataset.c)" data-c="${esc(c)}"><td><b>${esc(c)}</b> <span class="go">ver detalhes &rsaquo;</span></td><td class="num">${os.length}</td><td class="num">${p}</td><td class="num">${f?`<span class="tag red">${f}</span>`:0}</td><td class="num">${ii.length}</td><td class="num">${so.length}</td><td class="num">${st.length?`<span class="tag red">${st.length}</span>`:0}</td></tr>`}).join('');
-  return cards+cliCards()+`<div class="wrap"><table><thead><tr><th>Cliente</th><th class="num">O.S. abertas</th><th class="num">No prazo</th><th class="num">Fora do prazo</th><th class="num">Inoperantes</th><th class="num">Sem O.S.</th><th class="num">Sem O.S. e sem tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return cards+cliCards()+semBlock()+`<div class="wrap"><table><thead><tr><th>Cliente</th><th class="num">O.S. abertas</th><th class="num">No prazo</th><th class="num">Fora do prazo</th><th class="num">Inoperantes</th><th class="num">Sem O.S.</th><th class="num">Sem O.S. e sem tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="small mut">Clique em um cliente para ver as O.S. e as tratativas. Prazo = Data SLA da O.S. no Sekron Online (maior data entre os registros da O.S.) comparada com hoje. Inoperante = equipamento com ${MIN_DIAS} dias ou mais sem comunicar, só clientes do Squad 4.</p>`;
 }
 

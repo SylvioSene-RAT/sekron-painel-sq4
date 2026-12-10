@@ -66,7 +66,7 @@ h2:first-child{margin-top:6px}
 const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
 const MIN_DIAS=2;
 const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas'],['mon','Monitoramento alarme'],['ins','Instalações em aberto']];
-let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={cli:'',pcli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
+let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={area:'',areaInop:'',cli:'',pcli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
 const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtD=s=>{if(!s)return '';const m=s.match(/(\d+)-(\d+)-(\d+)(?:T(\d+:\d+))?/);return m?`${m[3]}/${m[2]}/${m[1]}`+(m[4]&&m[4]!=='00:00'?' '+m[4]:''):s};
@@ -89,16 +89,28 @@ function inopGroups(l){const m=new Map();l.forEach(i=>{const k=i.c+'|'+(i.loc||i
 function gDesc(g){const it=g.items; if(it.length===1) return esc(it[0].mod||'');
   const dd=new Set(it.map(x=>x.dias)).size>1;
   return `<b>${it.length} equipamentos inoperantes:</b> `+it.map(x=>esc(x.mod||'equipamento')+(dd?` (${x.dias}d)`:'')+(g.os.length&&!x.os?' (sem O.S.)':'')).join('; ')}
-function gOs(g){return g.os.map(n=>`<span class="tag blue">O.S. ${esc(n)}</span>${lg(n)}`).join(' ')+(g.semOs?(g.os.length?' <span class="mut small">algum equipamento sem O.S.</span>':'<span class="tag gray">sem O.S.</span>'):'')}
+function gOs(g){return g.os.map(n=>`<span class="tag blue">O.S. ${esc(n)}</span> ${areaTag(osByNum(n))}${lg(n)}`).join(' ')+(g.semOs?(g.os.length?' <span class="mut small">algum equipamento sem O.S.</span>':'<span class="tag gray">sem O.S.</span>'):'')}
 function gTrat(g){const t=g.t; return t?`<span class="tag ${t.st==='encerrada'?'green':'amber'}">${esc(t.canal||'tratativa')}</span> ${esc(t.txt||'')} <span class="mut small">${esc(fmtD(t.dt))}</span>`:(g.os.length?'<span class="mut">acompanhar pela O.S.</span>':'<span class="tag red">sem tratativa</span>')}
 function inopList(){return D.inop.filter(x=>x.dias>=MIN_DIAS).sort((a,b)=>b.dias-a.dias)}
+const AREAS={proj:'Projetos',corr:'Manutenção corretiva',out:'Outros tipos',sem:'Sem classificação'};
+function osArea(o){
+  const t=String(o&&o.ts||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+  if(!t||t==='-') return 'sem';
+  if(['INSTALACAO','INSTALACAO C/ EQUIP. DO CLIENTE','MIGRACAO DE INSTALACAO'].includes(t))return 'proj';
+  if(t==='MANUTENCAO CORRETIVA')return 'corr';
+  return 'out';
+}
+function areaSelect(key='area'){return `<label>Área da O.S. <select onchange="setF('${key}',this.value)"><option value="">Todas</option>${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${F[key]===k?'selected':''}>${v}</option>`).join('')}</select></label>`}
+function areaTag(o){const a=osArea(o);return `<span class="tag ${a==='proj'?'blue':a==='corr'?'green':'gray'}">${AREAS[a]}</span>`}
+const osByNum=n=>D.os.find(o=>String(o.os)===String(n));
+const inopStamp=()=>D.meta.inop_gerado||D.meta.gerado||'';
 function osStatus(o){if(!o.sla)return 'sem';return o.sla<nowIso()?'fora':'prazo'}
 function tratOf(x){return D.trat[x.cod]||D.trat[x.est]||null}
 function clientes(){return [...new Set([...D.os.map(o=>o.c),...D.inop.map(i=>i.c)])].sort()}
 
 function render(){
-  const upd=D.meta.gerado?('Dados do Sekron Online: '+fmtD(D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11))):'';
-  document.getElementById('upd').textContent=upd+' (atualiza de hora em hora)';
+  const ost=D.meta.gerado||'', it=inopStamp();
+  document.getElementById('upd').textContent=`Última coleta: O.S. ${fmtD(ost)||'sem data'} · Inoperantes ${fmtD(it)||'sem data'}`;
   document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
   document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp,mon:vMon,ins:vIns}[tab]();
 }
@@ -117,13 +129,13 @@ function cliCards(){
     const dif=(v.ant!=null)?(+v.concl-+v.ant):null;
     const row=(l,x)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line-2)"><span class="mut small">${l}</span><b style="text-align:right">${x}</b></div>`;
     return `<div class="card" style="cursor:pointer" data-c="${esc(c)}" onclick="openCli(this.dataset.c)"><div style="font:800 17px Barlow Condensed,sans-serif;color:var(--navy);margin-bottom:6px">${esc(c)}</div>`+
-      row('O.S. abertas agora (painel)',os.length+(fo?` <span class="tag red">${fo} fora do prazo</span>`:''))+
-      row('Alarme sem comunicação agora',sc?`<span class="tag gray">${sc}</span>`:'<span class="tag green">0</span>')+
+      row('O.S. abertas (última coleta)',os.length+(fo?` <span class="tag red">${fo} fora do prazo</span>`:''))+
+      row('Alarme sem comunicação (última coleta)',sc?`<span class="tag gray">${sc}</span>`:'<span class="tag green">0</span>')+
       row('Concluídos na semana',v.concl+(dif==null?'':` <span class="mut small">(${dif>=0?'+':''}${dif} vs anterior)</span>`))+
       row('Novos chamados na semana',v.novos)+
       (pct==null?'':row('Abertos pela Sekron (período)',pct+'%'))+
       row('Equipamentos que voltaram ao ar',v.voltaram)+
-      `<div class="mut small" style="margin-top:6px">Concluídos, novos, % e voltaram ao ar: informativo de ${esc(v.base)} (semana de ${esc((D.info&&D.info.semana)||'')}). Os demais números são ao vivo.</div></div>`}).join('')+'</div>';
+      `<div class="mut small" style="margin-top:6px">Concluídos, novos, % e voltaram ao ar: informativo de ${esc(v.base)} (semana de ${esc((D.info&&D.info.semana)||'')}). Para O.S. e alarmes, veja os horários de coleta no topo.</div></div>`}).join('')+'</div>';
 }
 function semBlock(){
   const S=D.sem; if(!S||!S.clientes) return '';
@@ -153,18 +165,19 @@ function vGeral(){
 }
 
 function osRow(o){const s=osStatus(o);const d=s==='fora'?diasDe(o.sla):null;
-  return `<tr><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div>${lg(o.os)}</td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.ts)}<div class="mut small">${esc(o.sol||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td><td>${s==='fora'?`<span class="tag red">fora, ${d}d</span>`:s==='prazo'?'<span class="tag green">no prazo</span>':'<span class="tag gray">sem SLA</span>'}<div class="mut small">${esc(fmtD(o.sla))}</div></td></tr>`}
+  return `<tr><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div>${lg(o.os)}</td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.ts)}<div>${areaTag(o)}</div><div class="mut small">${esc(o.sol||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td><td>${s==='fora'?`<span class="tag red">fora, ${d}d</span>`:s==='prazo'?'<span class="tag green">no prazo</span>':'<span class="tag gray">sem SLA</span>'}<div class="mut small">${esc(fmtD(o.sla))}</div></td></tr>`}
 function vCli(c){
   const os=D.os.filter(o=>o.c===c).sort((a,b)=>(a.sla||'9').localeCompare(b.sla||'9'));
   const ii=inopList().filter(i=>i.c===c);
   const p=os.filter(o=>osStatus(o)==='prazo').length, f=os.filter(o=>osStatus(o)==='fora').length;
-  const osT=os.length?`<div class="wrap"><table><thead><tr><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${os.map(osRow).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma O.S. em aberto.</div></div>';
+  const vis=F.area?os.filter(o=>osArea(o)===F.area):os;
+  const osT=vis.length?`<div class="wrap"><table><thead><tr><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${vis.map(osRow).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhuma O.S. neste filtro.</div></div>';
   const osByCod={};
   const gg=inopGroups(ii);
   const iiT=gg.length?`<div class="wrap"><table><thead><tr><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${gg.map(g=>`<tr class="${g.alert?'alert':''}"><td>${esc(g.est)}<div class="mut small">${esc(g.mun||'')} ${esc(g.uf||'')} &middot; ${gDesc(g)}</div></td><td class="num"><b>${g.dias}</b></td><td>${gOs(g)}</td><td>${gTrat(g)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="wrap"><div class="empty">Nenhum inoperante com 2+ dias.</div></div>';
   return `<div class="bar"><button class="btn" onclick="closeCli()">&lsaquo; Voltar à visão geral</button></div>
   <div class="cards"><div class="card"><div class="n">${os.length}</div><div class="l">O.S. em aberto</div></div><div class="card green"><div class="n">${p}</div><div class="l">no prazo</div></div><div class="card red"><div class="n">${f}</div><div class="l">fora do prazo</div></div><div class="card amber"><div class="n">${gg.length}</div><div class="l">unidades inoperantes (${MIN_DIAS}+ dias)</div></div></div>
-  <h2>${esc(c)}: O.S. em aberto (${os.length})</h2>${osT}
+  <h2>${esc(c)}: O.S. em aberto (${os.length})</h2><div class="bar">${areaSelect()}<span class="mut small">${vis.length} de ${os.length} O.S.</span></div>${osT}
   <h2>${esc(c)}: inoperantes e tratativas (${gg.length} unidade${gg.length===1?'':'s'})</h2>${iiT}`;
 }
 function cliSelect(){return `<label>Cliente</label><select onchange="setF('cli',this.value)"><option value="">Todos</option>${clientes().map(c=>`<option ${F.cli===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`}
@@ -172,17 +185,18 @@ function vInop(){
   let l=inopList(); if(F.cli) l=l.filter(i=>i.c===F.cli);
   let G=inopGroups(l); const nAll=G.length, nSem=G.filter(g=>g.alert).length;
   if(F.inop==='sem') G=G.filter(g=>g.alert);
+  if(F.areaInop) G=G.filter(g=>g.os.some(n=>osArea(osByNum(n))===F.areaInop));
   const ichip=(k,t,n)=>`<span class="chip ${F.inop===k?'active':''}" onclick="setF('inop','${k}')">${t} <span class="cnt">${n}</span></span>`;
   const rows=G.map(g=>`<tr class="${g.alert?'alert':''}"><td><b>${esc(g.c)}</b></td><td>${esc(g.est)}<div class="mut small">${esc(g.mun||'')} ${esc(g.uf||'')} &middot; ${gDesc(g)}</div></td><td class="num"><b>${g.dias}</b></td><td>${gOs(g)}${g.st.length?`<div class="mut small">${g.st.map(esc).join('; ')}</div>`:''}</td><td>${gTrat(g)}</td></tr>`).join('');
   const ne=G.reduce((a,g)=>a+g.items.length,0);
-  return `<div class="chips">${ichip('','Todas as unidades',nAll)}${ichip('sem','Sem tratativa (sem O.S. e sem e-mail)',nSem)}</div><div class="bar">${cliSelect()}<span class="mut small">${G.length} unidades com inoperantes de ${MIN_DIAS}+ dias. Unidade com mais de um equipamento aparece em uma linha, itens descritos abaixo do nome. Barra vermelha = sem O.S. e sem tratativa.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhum inoperante nesta lista.</div>');
+  return `<div class="chips">${ichip('','Todas as unidades',nAll)}${ichip('sem','Sem tratativa (sem O.S. e sem e-mail)',nSem)}</div><div class="bar">${cliSelect()}${areaSelect('areaInop')}<span class="mut small">${G.length} unidades com inoperantes de ${MIN_DIAS}+ dias. Unidade com mais de um equipamento aparece em uma linha, itens descritos abaixo do nome. Barra vermelha = sem O.S. e sem tratativa. A área vem do último retrato de O.S. abertas; unidades sem O.S. aparecem em Todas.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>Unidade</th><th class="num">Dias</th><th>O.S.</th><th>Última tratativa</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhum inoperante nesta lista.</div>');
 }
 function vOs(){
-  let l=D.os.slice(); if(F.cli) l=l.filter(o=>o.c===F.cli); if(F.prazo) l=l.filter(o=>osStatus(o)===F.prazo);
+  let l=D.os.slice(); if(F.cli) l=l.filter(o=>o.c===F.cli); if(F.prazo) l=l.filter(o=>osStatus(o)===F.prazo); if(F.area) l=l.filter(o=>osArea(o)===F.area);
   l.sort((a,b)=>(a.sla||'9').localeCompare(b.sla||'9'));
   const rows=l.slice(0,600).map(o=>{const s=osStatus(o);const d=s==='fora'?diasDe(o.sla):null;
-    return `<tr><td><b>${esc(o.c)}</b></td><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div>${lg(o.os)}</td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.ts)}<div class="mut small">${esc(o.sol||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td><td>${s==='fora'?`<span class="tag red">fora, ${d}d</span>`:s==='prazo'?'<span class="tag green">no prazo</span>':'<span class="tag gray">sem SLA</span>'}<div class="mut small">${esc(fmtD(o.sla))}</div></td></tr>`}).join('');
-  return `<div class="bar">${cliSelect()}<label>Prazo</label><select onchange="setF('prazo',this.value)"><option value="">Todos</option><option value="prazo" ${F.prazo==='prazo'?'selected':''}>No prazo</option><option value="fora" ${F.prazo==='fora'?'selected':''}>Fora do prazo</option></select><span class="mut small">${l.length} O.S.${l.length>600?' (mostrando 600)':''}, mais vencidas primeiro.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhuma O.S.</div>');
+    return `<tr><td><b>${esc(o.c)}</b></td><td><b>${esc(o.os)}</b><div class="mut small">aberta ${esc(fmtD(o.dos))}</div>${lg(o.os)}</td><td>${esc(o.est)}<div class="mut small">${esc(o.uf||'')}</div></td><td>${esc(o.ts)}<div>${areaTag(o)}</div><div class="mut small">${esc(o.sol||'')}</div></td><td>${esc(o.tec||'')}</td><td>${o.ag?esc(fmtD(o.ag)):`<span class="mut">${esc(o.agt||'sem agenda')}</span>`}</td><td>${s==='fora'?`<span class="tag red">fora, ${d}d</span>`:s==='prazo'?'<span class="tag green">no prazo</span>':'<span class="tag gray">sem SLA</span>'}<div class="mut small">${esc(fmtD(o.sla))}</div></td></tr>`}).join('');
+  return `<div class="bar">${cliSelect()}${areaSelect()}<label>Prazo</label><select onchange="setF('prazo',this.value)"><option value="">Todos</option><option value="prazo" ${F.prazo==='prazo'?'selected':''}>No prazo</option><option value="fora" ${F.prazo==='fora'?'selected':''}>Fora do prazo</option></select><span class="mut small">${l.length} O.S.${l.length>600?' (mostrando 600)':''}, mais vencidas primeiro.</span></div>`+(rows?`<div class="wrap"><table><thead><tr><th>Cliente</th><th>O.S.</th><th>Unidade</th><th>Serviço</th><th>Técnico</th><th>Agenda</th><th>Prazo (SLA)</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nenhuma O.S.</div>');
 }
 function lg(n){const L=D.log&&D.log.rows&&n&&D.log.rows[n]; if(!L) return '';
   const red=/^Passou/.test(L.prazo||''); const urg=/urgente/.test(L.pre||'');
@@ -192,7 +206,7 @@ function vLog(){
   const insS=new Set(insAll().filter(o=>o.ts==='INSTALAÇÃO').map(o=>o.os));
   const rows=ks.map(n=>{const L=R[n]; const o=D.os.find(x=>x.os===n); const ii=D.inop.filter(x=>x.os===n); const pp=(D.prop||[]).filter(p=>String(p.est||'').indexOf(n)>=0);
     const w=[]; if(o) w.push('O.S. aberta'+(insS.has(n)?' (instalação)':'')); if(ii.length) w.push('Inoperante'); if(pp.length) w.push('Proposta');
-    const flag=!o?`<div style="margin-top:3px"><span class="tag red">${ii.length?'O.S. não está na lista de abertas do portal, mas consta nos inoperantes':'O.S. não consta como aberta no portal'}</span></div>`:'';
+    const flag=!o?`<div style="margin-top:3px"><span class="tag red">${ii.length?'Consta nos inoperantes, mas não no último retrato de O.S. abertas':'Não consta no último retrato de O.S. abertas'}</span></div>`:'';
     const red=/^Passou/.test(L.prazo||'');
     return {red,r:`<tr><td><b>${esc(L.c)}</b></td><td>${esc(L.sol)}<div class="mut small">O.S. ${esc(n)}${L.ped&&!/sem pedido/.test(L.ped)?' &middot; pedido '+esc(L.ped):''} &middot; ${esc(L.itens)} ${L.itens==='1'?'item':'itens'}</div></td><td>${o?esc(o.est):'<span class="mut">-</span>'}</td><td><span class="tag ${red?'red':'amber'}">${esc(L.st)}</span><div class="mut small">parado ${esc(L.par)}</div></td><td>${esc(L.pre)}<div class="mut small">${esc(L.prazo)}</div></td><td>${w.length?esc(w.join(', ')):'<span class="mut">fora das abas</span>'}${flag}</td></tr>`}}).sort((a,b)=>b.red-a.red);
   return `<div class="wrap"><table><thead><tr><th>Cliente</th><th>Solicitação</th><th>Unidade (portal)</th><th>Status / parado</th><th>Precisa em</th><th>No painel</th></tr></thead><tbody>${rows.map(x=>x.r).join('')}</tbody></table></div><div class="mut small" style="margin-top:6px">Fonte: ${esc(D.log.fonte||'')} (Sek-Log). Cruzado pelo número da O.S.; nada é preenchido que o portal não tenha.</div>`}
@@ -238,11 +252,11 @@ function monUnits(){
 }
 function ageH(iso){if(!iso)return null;return (Date.parse(nowIso()+':00Z')-Date.parse(iso.slice(0,16)+':00Z'))/36e5}
 function vMon(){
-  const {U,sem}=monUnits(); const gh=ageH(D.meta.gerado), rh=ageH(D.reg&&D.reg.gerado);
+  const {U,sem}=monUnits(); const gh=ageH(inopStamp()), rh=ageH(D.reg&&D.reg.gerado);
   const old=gh==null||gh>2, regOld=rh==null||rh>3;
   const bx=t=>`<div style="background:#fff4e0;color:#8a5a00;border:1px solid #e8c77a;margin:0 0 12px;padding:10px 14px;border-radius:8px">${t}</div>`;
   const warn=(old?bx(`<b>DADO ANTIGO:</b> a última coleta do relatório de inoperantes tem ${gh==null?'idade desconhecida':gh.toFixed(1)+' h'}. Não confie no "sem inoperância" abaixo.`):'')+(regOld?bx(`<b>Cadastro de equipamentos desatualizado</b> (${rh==null?'sem leitura':rh.toFixed(1)+' h'}).`):'');
-  const gen=D.meta.gerado?fmtD(D.meta.gerado.slice(0,10)+'T'+D.meta.gerado.slice(11)):'';
+  const gen=fmtD(inopStamp());
   const note=`<p class="mut small" style="margin-top:14px">"Sem inoperância detectada na última coleta" NÃO prova comunicação recente: significa só que nenhum equipamento da unidade aparece no relatório Equipamentos Inoperantes do Sekron Online na coleta de ${esc(gen)}. "Parcial": só parte dos equipamentos cadastrados da unidade aparece inoperante. "Sem equipamento cadastrado": aparece no relatório mas não no cadastro OPERANTE/INOPERANTE. CFTV por câmera não é monitorado; só aparecem equipamentos de vídeo listados como inoperantes.</p>`;
   const by={}; U.forEach(u=>{const o=by[u.c]=by[u.c]||{ok:0,off:0,parcial:0,cadinop:0,sem:0,vid:0};o[u.st]++;o.vid+=u.vd.length?1:0});
   sem.forEach(x=>{const o=by[x.c]=by[x.c]||{ok:0,off:0,parcial:0,cadinop:0,sem:0,vid:0};o.sem++});

@@ -52,6 +52,24 @@ h2:first-child{margin-top:6px}
 #err{background:#FCE9EA;color:var(--red-dark);padding:12px 20px;display:none}
 .empty{padding:22px;text-align:center;color:var(--mut)}
 @media(max-width:800px){th,td{padding:7px}}
+
+.summary{max-width:1200px;margin:0 auto;color:var(--navy)}
+.summary-title{font:800 clamp(26px,4vw,36px)/1.12 'Barlow',system-ui,sans-serif;margin:8px 0 4px;letter-spacing:0;text-transform:none}
+.summary p{margin:0;color:#465b70}
+.summary .intro{font-size:16px;margin-bottom:14px}
+.summary .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.summary .card{margin:0;min-width:0;padding:14px}
+.summary h3{font:750 16px/1.25 'Barlow',system-ui,sans-serif;margin:0 0 6px}
+.summary .n{display:block;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.summary small,.summary .note{display:block;margin-top:6px;font-size:12px;color:#465b70}
+.summary .details{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.summary .line{padding:8px 0;border-top:1px solid var(--line-2)}
+.summary .line:first-of-type{border-top:0}
+.summary .line:last-child{padding-bottom:0}
+.summary dl{margin:0}.summary dd{margin:0;color:#465b70}
+.summary .jump{display:inline;padding:0;border:0;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;color:#244d75;background:none;cursor:pointer;text-align:left}
+@media(max-width:800px){.summary .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary .details{grid-template-columns:1fr}}
+@media(max-width:430px){.summary .grid,.summary .details{gap:8px}.summary .card{padding:11px}.summary h3{font-size:15px}.summary .n{font-size:31px}}
 </style>
 </head>
 <body>
@@ -65,7 +83,7 @@ h2:first-child{margin-top:6px}
 <script>
 const SB='https://mzyvgnbtvcyyokgdvdax.supabase.co', KEY='sb_publishable_5zHRyUM4m8vlXo_uqECjvw_Hq5iMvGc';
 const MIN_DIAS=2;
-const TABS=[['geral','Visão geral'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas'],['mon','Monitoramento alarme'],['ins','Instalações em aberto']];
+const TABS=[['geral','Visão geral'],['resumo','Resumo das demandas'],['inop','Inoperantes'],['os','O.S. abertas'],['prop','Propostas'],['mon','Monitoramento alarme'],['ins','Instalações em aberto']];
 let D=null, det=decodeURIComponent((location.hash.match(/cli=([^&]+)/)||[])[1]||'')||null, tab=(location.hash.match(/tab=(\w+)/)||[])[1]||'geral', F={area:'',areaInop:'',cli:'',pcli:'',prazo:'',inop:(location.hash.match(/inop=(\w+)/)||[])[1]||''};
 const VT=(location.hash.match(/k=([A-Za-z0-9]+)/)||[])[1]||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,7 +133,7 @@ function render(){
   const ost=D.meta.gerado||'', it=inopStamp();
   document.getElementById('upd').textContent=`Última coleta: O.S. ${fmtD(ost)||'sem data'} · Inoperantes ${fmtD(it)||'sem data'}`;
   document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
-  document.getElementById('main').innerHTML={geral:vGeral,inop:vInop,os:vOs,prop:vProp,mon:vMon,ins:vIns}[tab]();
+  document.getElementById('main').innerHTML={geral:vGeral,resumo:vResumo,inop:vInop,os:vOs,prop:vProp,mon:vMon,ins:vIns}[tab]();
 }
 function go(k){tab=k;det=null;F.mcli='';history.replaceState(null,'','#k='+VT+'&tab='+k);render();window.scrollTo(0,0)}
 function setF(k,v){F[k]=v;render()}
@@ -146,6 +164,51 @@ function semBlock(){
   const chips=cs.map(c=>`<span class="tag gray" style="font-size:12px;padding:3px 8px">${esc(c)} <b>${S.clientes[c]}</b></span>`).join(' ');
   return `<h3 style="font:800 15px Barlow Condensed,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--navy);margin:14px 0 10px">Encerradas na semana de ${esc(S.periodo||'')} (bloco datado)</h3><div class="card"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="tag green">Total <b>${S.total}</b></span>${chips}</div><div class="mut small" style="margin-top:6px">O.S. encerradas por cliente no Squad 4, ${esc(S.fonte||'')}. Bloco separado e datado: não altera os cards acima nem os números ao vivo.</div></div>`;
 }
+
+function summarySourceTime(stamp){
+  if(!stamp)return '';
+  const d=new Date(stamp);
+  return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}).format(d);
+}
+function summaryGo(k,f,value){
+  F.cli='';F.pcli='';F.area='';F.areaInop='';F.prazo='';F.inop='';F.prop='';
+  if(f)F[f]=value;
+  go(k);
+}
+function vResumo(){
+  const osCut=D.meta.gerado||'', inopCut=D.meta.inop_gerado||'', propCut=summarySourceTime(D.at.prop), logCut=D.log.gerado||'', regCut=D.reg.gerado||'';
+  const fora=D.os.filter(o=>osStatus(o)==='fora').length, prazo=D.os.filter(o=>osStatus(o)==='prazo').length, sem=D.os.length-fora-prazo;
+  const units=inopGroups(inopList()), older=units.filter(g=>g.dias>30).length, revisar=units.filter(g=>g.alert).length;
+  const prop=D.prop.filter(p=>!p.transferida_os), aprov=prop.filter(p=>p.etapa==='aguarda_aprovacao').length, tecnico=prop.filter(p=>p.etapa==='cliente_pediu_tecnico').length;
+  const log=Object.values(D.log.rows||{}), pend=log.filter(l=>l.st==='Pendente').length, notista=log.filter(l=>l.st==='Notista').length, passou=log.filter(l=>/^Passou/.test(l.prazo||'')).length;
+  const fmt=new Intl.NumberFormat('pt-BR'), n=value=>fmt.format(value);
+  const cut=(source,date)=>`${source} · ${date||'sem data disponível'}`;
+  const card=(label,value,stamp,detail,source)=>`<article class="card"><h3>${label}</h3><strong class="n">${stamp?n(value):'–'}</strong><p>${stamp?detail:'Sem corte disponível.'}</p><small>${esc(cut(source,source==='Outlook'?stamp:fmtD(stamp)))}</small></article>`;
+  const jump=(label,k,f='',value='')=>`<button class="jump" type="button" onclick="summaryGo('${k}','${f}','${value}')">${label}</button>`;
+  const line=(label,body)=>`<div class="line"><strong>${label}</strong><p>${body}</p></div>`;
+  const row=(label,body)=>`<div class="line"><dt><strong>${label}</strong></dt><dd>${body}</dd></div>`;
+  return `<section class="summary" aria-labelledby="summary-title">
+  <h2 id="summary-title" class="summary-title">Resumo das demandas</h2>
+  <p class="intro">O que está aberto, o que pede atenção e o horário de cada fonte.</p>
+  <div class="grid">
+  ${card('O.S. em aberto',D.os.length,osCut,`${n(fora)} fora do prazo · ${n(prazo)} no prazo${sem?' · '+n(sem)+' sem SLA':''}`,'Sekron')}
+  ${card('Unidades inoperantes (2+ dias)',units.length,inopCut,`${n(older)} acima de 30 dias · ${n(revisar)} sinalizadas para conferir tratativa`,'Sekron')}
+  ${card('Propostas em acompanhamento',prop.length,propCut,`${n(aprov)} aguardando aprovação · ${n(tecnico)} com pedido de técnico · ${n(prop.length-aprov-tecnico)} a confirmar`,'Outlook')}
+  ${card('Solicitações na logística',log.length,logCut,`${n(pend)} Pendentes · ${n(notista)} Notista${log.length-pend-notista?' · '+n(log.length-pend-notista)+' em outros status':''} · ${n(passou)} além de “Precisa em” no boletim`,'Boletim Sek-Log')}
+  </div><div class="details">
+    <section class="card"><h3>Pra olhar primeiro</h3>
+    ${line(jump('O.S. fora do prazo','os','prazo','fora'),'Abra a lista de O.S. já filtrada por prazo vencido.')}
+    ${line(jump('Tratativas sinalizadas','inop','inop','sem'),'Confira se existe uma tratativa ou O.S. para o mesmo caso.')}
+    ${line(jump('Solicitações de logística','ins'),'Confira o prazo e o status da solicitação no último boletim.')}
+    </section><section class="card"><h3>Como ler os cortes</h3><dl>
+    ${row('Instalações','Acompanham o corte das O.S.')}
+    ${row('Cadastro de monitoramento',esc(regCut?`${fmtD(regCut)} · ${n(Object.keys(D.reg.u||{}).length)} unidades cadastradas`:'Sem corte disponível.'))}
+    ${row('Propostas','Data da última atualização da lista, não da consulta ao Outlook.')}
+    ${row('Logística','Hora do boletim, não um contador ao vivo.')}
+    </dl></section>
+  </div><p class="note">Horário de São Paulo · Somente leitura</p></section>`;
+}
+
 function vGeral(){
   if(det) return vCli(det);
   const inop=inopList();
